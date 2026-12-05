@@ -66,3 +66,4 @@
 /* No blue rating tier; retain neutral UI accents. */
 .tone-blue{color:#a4d66d}
 #english-tools{margin-bottom:12px}#english-tools .meta-actions{display:flex;flex-wrap:wrap;gap:8px}
+.actor-pool{margin-top:12px}.actor-pool-results{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:6px;max-height:260px;overflow:auto;margin-top:8px}.actor-pool-item{display:flex;align-items:center;gap:8px;text-align:left}.actor-pool-item img{width:32px;height:48px;object-fit:cover;border-radius:4px}.actor-pool input{width:100%;margin-top:8px}
