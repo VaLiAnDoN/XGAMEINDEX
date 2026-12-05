@@ -49,3 +49,4 @@
 .compare-tile>b{top:6px;left:6px;padding:3px 5px;font-size:11px}
 .compare-tile:not(:has(img)){padding-top:30px}
 .rank-track .compare-tile>b{font-size:12px}
+.peer-tabs{display:flex;flex-wrap:wrap;gap:6px;margin:12px 0}.peer-tabs button{font-size:12px;padding:7px 10px}.peer-tabs button.active{border-color:#82c653;color:#a4e46d}.peer-readonly #addmedia,.peer-readonly .bottom button:not(#logout),.peer-readonly #covertools{display:none!important}.peer-dialog .actions,.peer-dialog [data-delete],.peer-dialog [data-find],.peer-dialog button[type=submit]{display:none!important}.peer-dialog input:disabled,.peer-dialog select:disabled{opacity:1;cursor:default}.peer-dialog button:disabled{opacity:1;cursor:default}#language-settings select{min-width:160px}
