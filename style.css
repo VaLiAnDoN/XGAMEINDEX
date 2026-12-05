@@ -25,3 +25,5 @@
 #rank-lower .compare-strip{direction:rtl;mask-image:linear-gradient(to right,transparent,#000 12%,#000 100%)}
 #rank-lower .compare-tile,#rank-lower .muted{direction:ltr;text-align:left}
 #rank-higher .compare-strip{direction:ltr;mask-image:linear-gradient(to right,#000 0%,#000 88%,transparent)}
+
+.rank-track .compare-strip{width:100%;max-width:none;cursor:grab;user-select:none}.rank-track .compare-strip:active{cursor:grabbing}.rank-track img{pointer-events:none}.rank-track .compare-strip{touch-action:pan-x}
