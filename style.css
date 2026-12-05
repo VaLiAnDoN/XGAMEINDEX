@@ -42,3 +42,10 @@
 .section-switch{display:flex;gap:6px;margin:12px 0}.section-switch button{flex:1}.cover.poster{aspect-ratio:2/3;height:auto}.cover.poster img{width:100%;height:100%;object-fit:cover}.mini-poster{width:110px;float:left;margin:0 12px 10px 0}.cast-strip{clear:both;display:flex;gap:8px;overflow:auto}.cast-strip>div{flex:0 0 85px}.cast-strip img{width:85px;aspect-ratio:2/3;object-fit:cover}.cast-strip small{display:block}.repair-form [data-results]{display:flex;flex-wrap:wrap;gap:5px}
 
 .sort-header{display:inline-flex;align-items:center;justify-content:inherit;gap:6px;background:transparent;border:0;padding:0;color:inherit;font:inherit;text-align:inherit;cursor:pointer;white-space:normal}.sort-header:hover{color:var(--accent,#79e6b0)}.sort-indicator{font-size:10px;opacity:.42}.sort-header:focus-visible{outline:2px solid currentColor;outline-offset:3px}th[aria-sort="ascending"] .sort-indicator,th[aria-sort="descending"] .sort-indicator{opacity:1;color:#79e6b0}
+
+/* Consistent top-left score badges, independent of title length. */
+.game,.compare-tile{position:relative}
+.game .info>.rating,.compare-tile>b{position:absolute;top:8px;left:8px;right:auto;margin:0;z-index:1;display:block;width:max-content;max-width:calc(100% - 16px);padding:4px 7px;border-radius:6px;background:#101620ed;font-weight:800;font-variant-numeric:tabular-nums;line-height:1.15;white-space:nowrap;box-shadow:0 1px 5px #0005}
+.compare-tile>b{top:6px;left:6px;padding:3px 5px;font-size:11px}
+.compare-tile:not(:has(img)){padding-top:30px}
+.rank-track .compare-tile>b{font-size:12px}
