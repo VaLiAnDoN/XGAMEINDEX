@@ -82,3 +82,8 @@
 .stats-extra .stat-line{display:grid;grid-template-columns:minmax(0,1fr) 3ch 6ch;align-items:start;gap:8px;font-variant-numeric:tabular-nums}
 .stat-line .stat-count,.stat-line b{text-align:right;white-space:nowrap}
 .stats-extra .bar{margin:0 0 5px}
+/* Keep the editor close control and index together at the top of the scrollport. */
+dialog:has(.live-total) .modalhead{position:sticky;top:-24px;z-index:12;background:#151b27;min-height:64px;margin:0 0 12px;padding:8px 0;gap:12px;isolation:isolate}
+dialog:has(.live-total) .modalhead h2{margin:0;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+dialog:has(.live-total) .modalhead button{flex:0 0 44px;width:44px;height:44px;margin-left:auto;padding:0;display:grid;place-items:center}
+dialog:has(.live-total) .live-total{top:52px;z-index:11}
