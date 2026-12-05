@@ -69,3 +69,16 @@
 .actor-pool{margin-top:12px}.actor-pool-results{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:6px;max-height:260px;overflow:auto;margin-top:8px}.actor-pool-item{display:flex;align-items:center;gap:8px;text-align:left}.actor-pool-item img{width:32px;height:48px;object-fit:cover;border-radius:4px}.actor-pool input{width:100%;margin-top:8px}
 
 .game .card-remove{position:absolute;top:8px;right:8px;z-index:2;width:26px;height:26px;padding:0;border-radius:50%;background:#101620ed;color:white;line-height:1;font-size:19px}.peer-readonly .card-remove{display:none!important}
+
+/* 0.8.3: aligned person search and statistics */
+.actor-pool-results{grid-template-columns:repeat(auto-fill,minmax(min(100%,180px),1fr));align-items:stretch;gap:8px}
+.actor-pool-results .actor-pool-item{display:grid;grid-template-columns:36px minmax(0,1fr);align-items:center;gap:9px;min-width:0;width:100%;height:72px;padding:8px;text-align:left;overflow:hidden}
+.actor-pool-item img{width:36px;height:54px;object-fit:cover;display:block;grid-column:1;grid-row:1}
+.actor-pool-item span{grid-column:2;grid-row:1;min-width:0;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;line-height:1.25}
+.stats-extra{grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));align-items:stretch}
+.stats-extra .stat{min-width:0;overflow-wrap:anywhere;display:flex;flex-direction:column;gap:8px}
+.stats-extra .stat h3{margin:0 0 6px;min-height:2.5em;line-height:1.25}
+.stats-extra .stat p{margin:0;line-height:1.4}
+.stats-extra .stat-line{display:grid;grid-template-columns:minmax(0,1fr) 3ch 6ch;align-items:start;gap:8px;font-variant-numeric:tabular-nums}
+.stat-line .stat-count,.stat-line b{text-align:right;white-space:nowrap}
+.stats-extra .bar{margin:0 0 5px}
