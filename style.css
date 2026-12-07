@@ -92,3 +92,5 @@ dialog:has(.live-total) .live-total{top:52px;z-index:11}
 
 /* Responsive library width */
 main .cards .game{min-width:0} main .cards .info{overflow-wrap:anywhere} #tools input{min-width:0}
+
+.rating-options{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:16px}.rating-options .stat{display:flex;flex-direction:column;gap:12px}.rating-options strong{font-size:32px;color:#a3e66b}.rating-options button{margin-top:auto}
