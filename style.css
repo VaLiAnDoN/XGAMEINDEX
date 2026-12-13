@@ -124,3 +124,5 @@ main .cards .game{min-width:0} main .cards .info{overflow-wrap:anywhere} #tools 
 .film-crown{display:flex;align-items:center;gap:8px;grid-column:1/-1}.film-crown input{width:auto}
 .not-watched{display:flex!important;align-items:center;gap:10px}.not-watched input{width:auto!important;accent-color:var(--accent,#50b99b)}
 .genre-tooltip{position:fixed;z-index:99999;max-width:min(300px,calc(100vw - 16px));padding:9px 12px;border:1px solid #64748b;border-radius:8px;background:#202733;color:#f1f5f9;font-size:13px;line-height:1.45;box-shadow:0 5px 18px #0006;pointer-events:none}.genre-tooltip[hidden]{display:none}
+
+.film-impression-buttons{grid-template-columns:repeat(7,minmax(0,1fr))}.film-impression-buttons button{min-width:0}.genre-hint-label{cursor:help}.genre-hint-label:hover,.tax-chip[data-genre-hint]:hover{text-decoration:underline dotted}.genre-tooltip{margin:0;inset:auto;position:fixed}
