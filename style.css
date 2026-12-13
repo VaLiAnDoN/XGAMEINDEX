@@ -122,3 +122,4 @@ main .cards .game{min-width:0} main .cards .info{overflow-wrap:anywhere} #tools 
 @media(max-width:1200px){#stats,.stats-extra{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:480px){.stats-extra{grid-template-columns:minmax(0,1fr)}#stats{grid-template-columns:repeat(2,minmax(0,1fr))}.tier-section{padding:8px}.stats-extra .stat h3{min-height:0}}
 .film-crown{display:flex;align-items:center;gap:8px;grid-column:1/-1}.film-crown input{width:auto}
+.not-watched{display:flex!important;align-items:center;gap:10px}.not-watched input{width:auto!important;accent-color:var(--accent,#50b99b)}
