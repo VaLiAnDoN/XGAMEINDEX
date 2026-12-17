@@ -166,3 +166,6 @@ dialog form .actions > button.primary{margin-inline-start:auto;}
 #topic-stats td:first-child button{max-width:100%;white-space:normal;text-align:left}
 @media(max-width:800px){#workspace aside nav{margin:12px 0}#workspace aside .bottom{margin-top:0}}
 @media(max-width:480px){#ai-classification [data-ai-game]{width:100%}.insight-grid th,.insight-grid td,#topic-stats th,#topic-stats td{white-space:normal;padding:7px 5px}#topic-stats button{padding:6px 8px}.peer-score-values{flex-wrap:wrap;gap:8px}.card-ai{flex-wrap:wrap}}
+
+/* 2.1.4 — align distribution labels and counts with the shared rating palette. */
+.tier-stat-line{display:flex;align-items:baseline;justify-content:space-between;gap:12px;font-variant-numeric:tabular-nums}.tier-stat-line b{font-size:inherit;color:var(--text,#e9edf5);flex-shrink:0}
