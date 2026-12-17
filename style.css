@@ -138,3 +138,6 @@ main .cards .game{min-width:0} main .cards .info{overflow-wrap:anywhere} #tools 
 .taxonomy-overview{border:1px solid var(--line,#303847);border-radius:12px;padding:12px;min-width:0}.taxonomy-overview>summary{cursor:pointer;list-style:none;display:flex;flex-wrap:wrap;gap:8px;align-items:center}.taxonomy-overview>summary::-webkit-details-marker{display:none}.taxonomy-overview>summary:after{content:'▾';margin-left:auto}.taxonomy-overview[open]>summary:after{content:'▴'}.taxonomy-preview{display:flex;flex-wrap:wrap;gap:5px;flex-basis:100%;order:2}.taxonomy-overview[open] .taxonomy-preview{display:none}.taxonomy-inner{display:grid;gap:8px;margin-top:12px}.taxonomy-inner>[hidden]{display:none!important}.tax-more{margin-top:10px;width:100%}.taxonomy-preview .tax-chip{cursor:inherit;pointer-events:none}
 
 .theme-pool button.active{background:#263b2b;color:#a5e879;border-color:#658e53}
+
+/* Keep save aligned right even when delete is hidden. */
+dialog form .actions > button.primary{margin-inline-start:auto;}
