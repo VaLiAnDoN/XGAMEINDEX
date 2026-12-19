@@ -710,3 +710,9 @@ dialog.xgi-editor .editor-rating-tools button{min-width:0;overflow-wrap:anywhere
 #xgi-assistant [data-xa-expand]{font-size:0;position:relative}
 #xgi-assistant [data-xa-expand]::before{content:'';display:block;width:13px;height:13px;border:1px solid currentColor;border-radius:2px}
 #xgi-assistant.xa-expanded [data-xa-expand]::before{width:9px;height:9px;box-shadow:3px -3px 0 -1px var(--x-inset,#10151c),4px -4px 0 -1px currentColor}
+/* 2.3.9 */
+.discovery-page .discover-card-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px}
+.discovery-page .discover-card-actions [data-rate]{grid-column:1/-1}
+.discovery-page .discover-card-actions [data-rate],.discover-dialog .discover-dialog-actions [data-rate],.discovery-page .discover-hero-buttons [data-rate]{background:#a6e57e;border:1px solid #a6e57e;color:#15251b;font-weight:700}
+.discovery-page [data-rate]:hover,.discover-dialog [data-rate]:hover{background:#baf19b}
+.discovery-page .discover-hero-buttons,.discover-dialog .discover-dialog-actions{flex-wrap:wrap}
