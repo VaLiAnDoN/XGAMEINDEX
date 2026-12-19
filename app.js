@@ -1363,7 +1363,7 @@ function xaEvidenceMarkup(e){
  const cols=e.rows.map(r=>r.system),same=cols.every(k=>k===cols[0]),keys=same?xaSystemKeys(cols[0]).filter(k=>e.rows.some(r=>r.criteria?.[k]>0)):[];
  const fmt=r=>r?.value>0?converterFormat(r.value,r.scale)+' / '+r.scale:'—';
  const val=(r,k)=>r.criteria?.[k]>0?((r.system!=='game10'&&['endgame','impression','filmImpression'].includes(k)?'×':'')+String(r.criteria[k])):'—';
- return `<details class="xa-evidence xa-source-table" ${e.mode==='local'||e.mode==='compare'?'open':''}><summary>${xaT('Факты из библиотеки','Library evidence')} · ${e.rows.length}</summary><div class="xa-source-scroll"><table><thead><tr><th>${xaT('Произведение','Title')}</th><th>${xaT('Оценка','Score')}</th>${keys.map(k=>`<th>${esc(xaLabel(k))}</th>`).join('')}</tr></thead><tbody>${e.rows.map(r=>`<tr><td>${esc(r.title)}<small>${esc(r.owner)}${r.year?' · '+esc(r.year):''}${r.draft?' · '+xaT('черновик','draft'):''}</small></td><td><b>${esc(fmt(r.rating))}</b></td>${keys.map(k=>`<td>${esc(val(r,k))}</td>`).join('')}</tr>`).join('')}</tbody></table></div><small>${same?xaT('Сохранённые оценки и текущий черновик, если он открыт.','Saved ratings and the open draft, if present.'):xaT('Разные системы оценивания. Показана родная шкала каждой записи.','Different scoring systems. Each record uses its native scale.')}${e.truncated?' '+xaT('Показана часть совпадений.','Some matches are omitted.'):''}</small></details>`;
+ return `<details class="xa-evidence xa-source-table" ${e.mode==='local'?'open':''}><summary>${xaT('Факты из библиотеки','Library evidence')} · ${e.rows.length}</summary><div class="xa-source-scroll"><table><thead><tr><th>${xaT('Произведение','Title')}</th><th>${xaT('Оценка','Score')}</th>${keys.map(k=>`<th>${esc(xaLabel(k))}</th>`).join('')}</tr></thead><tbody>${e.rows.map(r=>`<tr><td>${esc(r.title)}<small>${esc(r.owner)}${r.year?' · '+esc(r.year):''}${r.draft?' · '+xaT('черновик','draft'):''}</small></td><td><b>${esc(fmt(r.rating))}</b></td>${keys.map(k=>`<td>${esc(val(r,k))}</td>`).join('')}</tr>`).join('')}</tbody></table></div><small>${same?xaT('Сохранённые оценки и текущий черновик, если он открыт.','Saved ratings and the open draft, if present.'):xaT('Разные системы оценивания. Показана родная шкала каждой записи.','Different scoring systems. Each record uses its native scale.')}${e.truncated?' '+xaT('Показана часть совпадений.','Some matches are omitted.'):''}</small></details>`;
 }
 function xaLocalQuestion(question,ctx,refs,evidence){
  const q=xaSearchNorm(question),t=xaT,rows=evidence?.rows||[];
@@ -1396,7 +1396,7 @@ function xaMessageBadge(m){
 }
 function xaFilterRows(list,q,movie,max){const raw=String(q).toLowerCase(),year=raw.match(/(?:после|after|новее|since|с\s+)(?:\s+)?(19\d\d|20\d\d)/),score=raw.match(/(?:выше|больше|от|не ниже|above|over|at least|>=|>)\s*(\d{1,3}(?:[.,]\d)?)(?:\s*(?:балл|points|\/10))?/),tagRules=[[/открыт[а-яё]* мир|open world/u,'Open World'],[/сюжетн[а-яё]* игр|story rich/u,'Story Rich'],[/\brpg\b|ролев/u,'RPG'],[/\bshooter\b|шутер/u,'Shooter'],[/horror|хоррор|ужас/u,'Horror'],[/racing|гонк/u,'Racing'],[/комеди|comedy/u,'Comedy'],[/фантастик|sci.fi|science fiction/u,'Science Fiction']];const tags=tagRules.filter(([re])=>re.test(raw)).map(([,v])=>v);if(!year&&!score&&!tags.length)return null;const min=score?Number(score[1].replace(',','.')):null;const normal=min==null?null:min<=10&&(movie||max)?min*10:min;const inclusive=score&&/от|не ниже|at least|>=/.test(score[0]);const result=list.filter(g=>(!year||(+g.year&&( /since|^с\s/.test(year[0])?+g.year>=+year[1]:+g.year>+year[1])))&&(normal==null||(inclusive?insightScore(g,movie,max)>=normal:insightScore(g,movie,max)>normal))&&tags.every(t=>insightTags(g,movie).some(k=>genreCanonical(k.slice(k.indexOf(':')+1))===genreCanonical(t))));return {list:result,criteria:{releaseYear:year?year[0]:null,score100:normal,comparison:inclusive?'>=':'>',tags}};}
 function xaRecord(g,movie,max,ref,ownerName){return {ref,title:xaText(displayTitle(g),180),year:g.year||null,type:movie?(g.type==='tv'?'series':'movie'):'game',rating:xaScore(g,movie,max),criteria:xaCriteria(g,converterSystem(g,movie,max)),genres:xaText(g.genre),features:xaText(movie?g.themes:g.features),system:converterSystem(g,movie,max),creator:xaText(movie?g.director:g.studio,150),studio:xaText(g.studio,100),cast:movie?(g.cast||[]).slice(0,5).map(a=>xaText(a.name,60)):undefined,runs:Number(g.runs)||0,owner:ownerName};}
-function xaRef(g,movie,source,ownerName){return {name:xaText(displayTitle(g),180),year:g.year||'',cover:discoverySafeUrl(g.cover),id:source==='own'||source==='view'?String(g.id||''):'',catalogId:movie?g.tmdb_id:g.rawg_id,slug:!movie&&typeof g.slug==='string'&&/^[a-z0-9-]+$/.test(g.slug)?g.slug:'',kind:movie?(g.type==='tv'?'tv':'movie'):'game',source,owner:ownerName};}
+function xaRef(g,movie,source,ownerName){return {name:xaText(displayTitle(g),180),year:g.year||'',cover:discoverySafeUrl(g.cover),id:source!=='catalog'?String(g.id||''):'',catalogId:movie?g.tmdb_id:g.rawg_id,slug:!movie&&typeof g.slug==='string'&&/^[a-z0-9-]+$/.test(g.slug)?g.slug:'',kind:movie?(g.type==='tv'?'tv':'movie'):'game',source,owner:ownerName};}
 function xaCurrentOwners(movie){const own=xaOwn(movie);return [{name:xaT('Ты','You'),list:own.list,max:own.max,source:'own'},...(peerActive?[{name:peerLibraries[ownView?.peer]?.name||xaT('Чужая библиотека','Shared library'),list:movie?films:games,max:maxMode,source:'view'}]:[])];}
 async function xaContext(question,thread,signal){const owner=reportUser,epoch=peerSessionEpoch,d=xaDraft(),recent=thread.messages.filter(m=>m.role==='user').slice(-3).filter(m=>m.text!==question).map(m=>m.text).join(' '),previous=(thread.focus||[]).map(r=>r.name).join(' ')||recent,norm=xaNorm(question),q=question;
  let movie=d?.movie??thread.lastMovie??cinema;{if(/\b(movie|film|series|tv)\b|фильм|сериал|кино|посмотреть/.test(xaNorm(question)))movie=true;else if(/\b(game|games|play)\b|игр|поиграть/.test(xaNorm(question)))movie=false;}let own=xaOwn(movie),owners=xaCurrentOwners(movie),refs={},records=[],add=(g,m,max,source,name)=>{const key='R'+(Object.keys(refs).length+1);refs[key]=xaRef(g,m,source,name);records.push(xaRecord(g,m,max,key,name));return key;};const peerAlias=p=>{const n=xaNorm(p.name);return /максим|max|maxlaren/.test(n)?/максим|maxim|maxlaren/.test(norm):/богдан|bogdan|bombich/.test(n)?/богдан|bogdan|bombich/.test(norm):!!n&&(' '+norm+' ').includes(' '+n+' ')};
@@ -1453,54 +1453,252 @@ const wantPeers=/вместе|совместн|обоим|обоих|всем|to
  ctx.recordCount=ctx.records.length;ctx.searchCoverage.returned=ctx.records.length;ctx.searchCoverage.truncated=titleMatches.length>ctx.records.length;
  const focus=targeted?titleMatches.slice(0,12).map(r=>({name:displayTitle(r.g),movie:r.o.movie,owner:r.o.name})):null;
  return {ctx,refs,rating,evidence,focus,movie};}
-function xaPersist(){const s=xgiAssistant;if(!s.owner)return;try{localStorage.setItem(xaKey(s.owner),JSON.stringify({threads:s.threads.slice(0,12),active:s.active}));s.storageError=false}catch{s.storageError=true;}}
+function xaPersist(){const s=xgiAssistant;if(!s.owner)return;try{localStorage.setItem(xaKey(s.owner),JSON.stringify({threads:s.threads.slice(0,xaThreadLimit),active:s.active}));s.storageError=false}catch{s.storageError=true;}}
 function xaThread(){return xgiAssistant.threads.find(t=>t.id===xgiAssistant.active);}
-function xaNew(criterion=''){const s=xgiAssistant;const t={id:xaId(),title:'',criterion,messages:[]};s.threads.unshift(t);s.threads=s.threads.slice(0,12);s.active=t.id;xaPersist();return t;}
-function xaSync(){const s=xgiAssistant;if(s.owner===reportUser&&s.epoch===peerSessionEpoch)return false;s.job?.controller.abort();s.job=null;if(s.host)s.host.querySelector('[data-xa-panel]').replaceChildren();s.owner=reportUser;s.epoch=peerSessionEpoch;s.open=false;s.expanded=false;s.active='';s.threads=[];s.message='';s.criterion='';s.memoryOpen=false;s.memoryEdit='';if(reportUser){const val=analyticsRead(xaKey(reportUser),{});s.threads=Array.isArray(val.threads)?val.threads.filter(t=>t&&typeof t.id==='string'&&Array.isArray(t.messages)).slice(0,12):[];s.active=s.threads.some(t=>t.id===val.active)?val.active:s.threads[0]?.id||'';if(!xaThread())xaNew();}return true;}
-function xaOpen(k=''){xaSync();const s=xgiAssistant;if(!s.owner)return;s.open=true;if(k){const t=xaThread();if(!t||t.messages.length&&t.criterion!==k)xaNew(k);else t.criterion=k;s.criterion=k;xaPersist();}xaDraw();s.host?.querySelector('[data-xa-input]')?.focus();}
+function xaNew(criterion=''){const s=xgiAssistant;if(s.threads.length>=xaThreadLimit){
+ s.message=xaT('Лимит диалогов. Удали ненужный диалог.','Chat limit reached. Delete an unused conversation.');return null}
+ const t={id:xaId(),title:'',criterion,messages:[],updatedAt:Date.now()};s.threads.unshift(t);s.active=t.id;xaPersist();return t;
+}
+function xaSync(){const s=xgiAssistant;if(s.owner===reportUser&&s.epoch===peerSessionEpoch)return false;s.job?.controller.abort();s.job=null;if(s.host)s.host.querySelector('[data-xa-panel]').replaceChildren();s.owner=reportUser;s.epoch=peerSessionEpoch;s.open=false;s.expanded=false;s.active='';s.threads=[];s.message='';s.criterion='';s.memoryOpen=false;s.memoryEdit='';s.drafts={};s.historyOpen=false;s.historyQuery='';s.rename=false;s.editIndex=null;s.scrollBottom=true;if(reportUser){const val=analyticsRead(xaKey(reportUser),{});s.threads=Array.isArray(val.threads)?val.threads.filter(t=>t&&typeof t.id==='string'&&Array.isArray(t.messages)).slice(0,xaThreadLimit):[];s.active=s.threads.some(t=>t.id===val.active)?val.active:s.threads[0]?.id||'';if(!xaThread())xaNew();}return true;}
+function xaOpen(k=''){xaSync();const s=xgiAssistant;if(!s.owner)return;s.open=true;if(k&&!s.job){let t=xaThread();if(!t||t.messages.length&&t.criterion!==k)t=xaNew(k);if(t){t.criterion=k;s.criterion=k;s.editIndex=null;s.historyOpen=s.expanded&&innerWidth>740;s.memoryOpen=false;s.scrollBottom=true;xaPersist()}}xaDraw();s.host?.querySelector('[data-xa-input]')?.focus();}
 function xaStop(){const s=xgiAssistant;if(s.job){const job=s.job;s.job=null;job.controller.abort();s.message=xaT('Остановлено. Запрос уже мог быть учтён в лимите.','Stopped. The request may already count toward your quota.');xaDraw();}}
 function xaError(e){const status=e?.status||e?.context?.status;if(status===429)return xaT('Лимит ИИ на сегодня или временный лимит провайдера. История на месте; попробуй позже.','Daily AI quota or provider rate limit reached. Try again later.');if(status===401||status===403)return xaT('Сессия истекла. Войди снова.','Session expired. Sign in again.');return xaT('ИИ сейчас не отвечает. Попробуй повторить.','AI is unavailable right now. Try again.');}
-async function xaSend(text,retry=false){
+// A regenerated answer commits only on success. Editing a completed turn forks
+// the history, so earlier answers and account-local preferences are never lost.
+const xaThreadLimit=20;
+function xaTouch(t){t.updatedAt=Date.now()}
+function xaCreateBranch(t,end,title){
+ const s=xgiAssistant;
+ if(s.job||s.threads.length>=xaThreadLimit){s.message=xaT('Лимит диалогов. Удали ненужный диалог, чтобы создать ветку.','Chat limit reached. Delete an unused conversation to create a branch.');xaDraw();return null}
+ const branch={id:xaId(),title:xaText(title,64),criterion:'',messages:structuredClone(t.messages.slice(0,end)),updatedAt:Date.now()};
+ xaRestoreFocus(branch);
+ s.threads.unshift(branch);s.active=branch.id;s.editIndex=null;s.rename=false;s.memoryOpen=false;s.historyOpen=s.expanded&&innerWidth>740;xaPersist();
+ return branch;
+}
+function xaRestoreFocus(t){
+ const last=t.messages.slice().reverse().find(m=>m.role==='assistant'&&(m.turnFocus?.length||m.refs?.length));
+ t.focus=last?.turnFocus?.length?structuredClone(last.turnFocus):(last?.refs||[]).filter(r=>r.source!=='catalog').slice(0,12).map(r=>({name:r.name,movie:r.kind!=='game',owner:r.owner}));
+ t.lastMovie=typeof last?.turnMovie==='boolean'?last.turnMovie:t.focus.length?t.focus[0].movie:undefined;
+ t.criterion=last?.turnCriterion||'';
+}
+function xaEditTurn(index,text){
+ const s=xgiAssistant,t=xaThread(),m=t?.messages[index],q=xaText(text,1800).trim();if(s.job||m?.role!=='user'||!q)return;
+ if(q===m.text){s.editIndex=null;xaDraw();return}
+ s.editIndex=null;
+ if(index===t.messages.length-1){t.messages[index]={role:'user',text:q};xaRestoreFocus(t);xaTouch(t);xaPersist();xaSend(q,true);return}
+ const branch=xaCreateBranch(t,index,xaText(t.title||q,50)+' · '+xaT('ветка','branch'));
+ if(branch)xaSend(q);
+}
+function xaRegenerate(index){
+ const s=xgiAssistant,t=xaThread(),m=t?.messages[index];
+ if(s.job||m?.role!=='assistant'||m.local&&!m.degraded)return;
+ let u=index-1;while(u>=0&&t.messages[u].role!=='user')u--;
+ if(u<0)return;
+ if(index===t.messages.length-1&&u===index-1){xaSend(t.messages[u].text,true,{replaceAt:index});return}
+ const branch=xaCreateBranch(t,u+1,xaText(t.title||t.messages[u].text,50)+' · '+xaT('ветка','branch'));
+ if(branch)xaSend(branch.messages[branch.messages.length-1].text,true);
+}
+async function xaSend(text,retry=false,opts={}){
+ xaSync();
  const s=xgiAssistant,t=xaThread()||xaNew(),question=xaText(text,1800).trim();
- if(!s.owner||!question||s.job)return;
- if(!retry){t.messages.push({role:'user',text:question});if(!t.title)t.title=question.slice(0,55);t.messages=t.messages.slice(-36);xaPersist()}
- const finish=m=>{t.messages.push({role:'assistant',...m});t.messages=t.messages.slice(-36);s.message='';xaPersist()};
- s.memoryOpen=false;s.memoryEdit='';const memory=xaMemoryCommand(question);
+ if(!s.owner||!t||!question||s.job)return;
+ const replaceAt=Number.isInteger(opts.replaceAt)?opts.replaceAt:-1;
+ const replacing=replaceAt>=0&&replaceAt===t.messages.length-1&&t.messages[replaceAt]?.role==='assistant';
+ if(replaceAt>=0&&!replacing)return;
+ const work=replacing?{...t,messages:t.messages.slice(0,replaceAt)}:t;
+ if(replacing)xaRestoreFocus(work);
+ if(!retry){t.messages.push({role:'user',text:question});if(!t.title)t.title=question.slice(0,55);t.messages=t.messages.slice(-36);xaTouch(t);xaPersist()}
+ s.editIndex=null;s.rename=false;s.memoryOpen=false;s.memoryEdit='';if(!s.expanded)s.historyOpen=false;
+ const finish=(m,prepared)=>{
+  const snapshot={role:'assistant',...m,turnFocus:structuredClone(work.focus||[]),turnMovie:work.lastMovie,turnCriterion:work.criterion||''};
+  if(replacing)t.messages[replaceAt]=snapshot;else t.messages.push(snapshot);
+  t.focus=work.focus||[];t.lastMovie=work.lastMovie;t.criterion=work.criterion;
+  t.messages=t.messages.slice(-36);s.message='';s.scrollBottom=true;xaTouch(t);xaPersist()
+ };
+ const memory=xaMemoryCommand(question);
  if(memory){finish(memory);xaDraw();return}
- const controller=new AbortController(),job={owner:s.owner,epoch:s.epoch,thread:t.id,controller};
- s.job=job;s.message=xaT('Собираю контекст…','Gathering context…');xaDraw();
- const current=()=>s.job===job&&job.owner===reportUser&&job.epoch===peerSessionEpoch&&!controller.signal.aborted;
+ const controller=new AbortController(),job={owner:s.owner,epoch:s.epoch,thread:t.id,controller,replacing};
+ s.job=job;s.message=replacing?xaT('Готовлю новый вариант…','Preparing a new version…'):xaT('Собираю данные библиотеки…','Checking your library…');s.scrollBottom=true;xaDraw();
+ const current=()=>s.job===job&&job.owner===reportUser&&job.epoch===peerSessionEpoch&&s.active===t.id&&!controller.signal.aborted;
  let prepared;
  try{
-  prepared=await xaContext(question,t,controller.signal);
+  prepared=await xaContext(question,work,controller.signal);
   if(!current())return;
   const {ctx,refs,rating,evidence,focus,movie}=prepared;
-  if(focus?.length){t.focus=focus;t.lastMovie=movie}
+  if(focus?.length){work.focus=focus;work.lastMovie=movie}
+  xaEnrichReferences(ctx,refs);
+  const visuals=xaVisualData(ctx,question,refs);
   const local=xaLocalQuestion(question,ctx,refs,evidence);
-  if(local){finish(local);return}
-  s.message=xaT('Сверяю аргументы…','Checking the arguments…');xaDraw();
-  const history=t.messages.slice(0,-1).slice(-5).map(m=>({role:m.role,text:xaText(m.text,650)}));
+  if(local){if(visuals?.prediction&&local.refs?.length===0){const r=ctx.records.find(r=>r.title===visuals.prediction.title&&r.owner===xaT('Ты','You'));if(r&&refs[r.ref])local.refs=[refs[r.ref]]}finish({...local,visuals});return}
+  s.message=xaT('Сверяю аргументы…','Checking the arguments…');s.scrollBottom=true;xaDraw();
+  const history=work.messages.slice(0,-1).slice(-5).map(m=>({role:m.role,text:xaText(m.text,650)}));
   const {data,error}=await db.functions.invoke('ai-proxy',{body:{action:'chat',language:siteLanguage,question,history,context:ctx},signal:controller.signal});
   if(!current())return;
   if(error||!data?.ok||typeof data.text!=='string'){let e=error||Error(data?.error||'Invalid response');if(error?.context?.status)e.status=error.context.status;throw e}
-  const chosen=Array.isArray(data.refs)?data.refs.filter(k=>typeof k==='string'&&refs[k]):[];
-  const selected=[...new Set([...chosen,...(evidence?.rows||[]).map(r=>r.ref).filter(k=>refs[k])])].slice(0,8).map(k=>refs[k]);
-  finish({text:xaText(data.text,6000),refs:selected,rating,evidence,model:xaText(data.model,120)});
+  const chosen=Array.isArray(data.refs)?data.refs.filter(k=>typeof k==='string'&&Object.prototype.hasOwnProperty.call(refs,k)):[];
+  const grounded=(evidence?.rows||[]).map(r=>r.ref).filter(k=>refs[k]);
+  const catalogFallback=!chosen.some(k=>refs[k]?.source==='catalog')&&ctx.catalog?.length?ctx.catalog.slice(0,4).map(r=>r.ref):[];
+  const selected=[...new Set([...chosen,...grounded,...catalogFallback])].slice(0,8).map(k=>refs[k]).filter(Boolean);
+  // A separate label identifies locally retrieved catalog results that the model did not cite.
+  const autoCards=catalogFallback.filter(k=>selected.includes(refs[k])).map(k=>refs[k].catalogId+'|'+refs[k].kind);
+  finish({text:xaText(data.text,6000),refs:selected,rating,evidence,visuals,autoCards,model:xaText(data.model,120)});
  }catch(e){
   if(current()){
-   if(prepared?.evidence?.rows?.length){finish({text:xaT('ИИ сейчас недоступен. Вот точные данные, которые я нашёл в библиотеке. Можешь повторить вопрос позже.','AI is unavailable right now. Here are the actual library records I found. Try the question again later.'),refs:prepared.evidence.rows.map(r=>prepared.refs[r.ref]).filter(Boolean).slice(0,8),evidence:{...prepared.evidence,mode:'local'},rating:prepared.rating,local:true,degraded:true})}
-   else s.message=xaError(e);
+   if(!replacing&&prepared?.evidence?.rows?.length){
+    xaEnrichReferences(prepared.ctx,prepared.refs);
+    finish({text:xaT('ИИ сейчас недоступен. Держи точные оценки из библиотеки. Подробности можно обсудить позже.','AI is unavailable right now. Here are the actual library scores. We can discuss them later.'),refs:prepared.evidence.rows.map(r=>prepared.refs[r.ref]).filter(Boolean).slice(0,8),evidence:{...prepared.evidence,mode:'local'},rating:prepared.rating,visuals:xaVisualData(prepared.ctx,question,prepared.refs),local:true,degraded:true})
+   }else s.message=replacing?xaT('Новый вариант не получился. Предыдущий ответ сохранён. ','Regeneration failed. The previous answer is intact. ')+xaError(e):xaError(e);
   }
- }finally{if(s.job===job){s.job=null;xaDraw()}}
+ }finally{if(s.job===job){s.job=null;s.scrollBottom=true;xaDraw()}}
 }
-function xaNavigate(ref){const s=xgiAssistant;if(document.querySelector('dialog[open]')){s.message=xaT('Сначала закрой текущую карточку, чтобы не потерять черновик.','Close the current card first to protect your draft.');xaDraw();return;}const movie=ref.kind!=='game';if(ref.source==='own'||ref.source==='view'){if(ref.source==='own'&&peerActive)selectPeer(-1);if(ref.source==='view'&&(!peerActive||ref.owner!==peerLibraries[ownView?.peer]?.name)){s.message=xaT('Этот результат относится к другой библиотеке. Открой её и повтори.','This result belongs to another library. Open it and try again.');xaDraw();return;}if(cinema!==movie)setSection(movie);const g=(movie?films:games).find(g=>String(g.id)===ref.id);if(g){s.open=false;xaDraw();edit(g.id);}return;}if(ref.source==='catalog'&&Number.isSafeInteger(+ref.catalogId)&&+ref.catalogId>0){const url=movie?`https://www.themoviedb.org/${ref.kind==='tv'?'tv':'movie'}/${+ref.catalogId}`:`https://rawg.io/games/${encodeURIComponent(String(ref.name).toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,''))}`;if(movie)window.open(url,'_blank','noopener,noreferrer');else window.open(ref.slug&&/^[a-z0-9-]+$/.test(ref.slug)?'https://rawg.io/games/'+ref.slug:'https://rawg.io/search?query='+encodeURIComponent(ref.name),'_blank','noopener,noreferrer');}}
+// Assistant Experience: charts and cards use only locally calculated, saved evidence.
+// Their data is captured with the answer; historical values are not silently replaced.
+function xaVisualData(ctx,question,refs){
+ const prediction=ctx.prediction&&Number.isFinite(ctx.prediction.nativeScore)?ctx.prediction:null;
+ const taste=/вкус|предпочтен|люблю|taste|preferences|what.*ratings/.test(xaNorm(question));
+ const profiles=taste?ctx.summaries.filter(s=>s.criterionProfile||s.favoriteTags?.length).map(s=>({name:s.name,rated:s.rated,mean100:s.mean100,criteria:s.criterionProfile,genres:s.favoriteTags||[]})).slice(0,3):[];
+ const peers=ctx.comparisons?.length&&/сравн|сходств|разниц|compare|similar|difference/.test(xaNorm(question))?ctx.comparisons.filter(c=>c.sharedRated>0).slice(0,3):[];
+ return prediction||profiles.length||peers.length?{prediction,profiles,peers}:null;
+}
+function xaEnrichReferences(ctx,refs){
+ for(const r of ctx.records||[]){
+  const ref=refs[r.ref];if(!ref)continue;
+  Object.assign(ref,{rating:r.rating,system:r.system,genres:xaText(r.genres,130)});
+ }
+ for(const r of ctx.catalog||[]){
+  const ref=refs[r.ref];if(!ref)continue;
+  Object.assign(ref,{genres:xaText(r.genres,130),predictions:(r.predictions100||[]).filter(p=>Number.isFinite(p.score)).map(p=>({owner:xaText(p.owner,48),score:Math.max(0,Math.min(100,p.score))})).slice(0,5),alreadyInOwnLibrary:!!r.alreadyInOwnLibrary,predictionScale:['game10','film10'].includes(ctx.ownSystem)?10:100});
+ }
+}
+function xaFiniteScore(r){return r&&[10,100].includes(r.scale)&&typeof r.value==='number'&&Number.isFinite(r.value)&&r.value>0&&r.value<=r.scale}
+function xaFormatScore(r){return xaFiniteScore(r)?converterFormat(r.value,r.scale)+' / '+r.scale:'—'}
+function xaCriterionCap(system,key){return system==='game10'||!['endgame','impression','filmImpression'].includes(key)?10:({endgame:1.4,impression:1.6,filmImpression:2})[key]}
+function xaCriterionText(system,key,v){return Number.isFinite(v)?(xaCriterionCap(system,key)!==10?'×':'')+Number(v.toFixed(2)):'—'}
+function xaBar(value,max,color=0){
+ const width=Number.isFinite(value)&&Number.isFinite(max)&&max>0?Math.max(0,Math.min(100,value/max*100)):0;
+ return '<span class="xa-bar-track" aria-hidden="true"><i class="xa-bar-color'+Math.abs(Math.floor(+color||0))%5+'" style="width:'+width.toFixed(2)+'%"></i></span>';
+}
+function xaPlotRow(label,value,max,labelValue,color=0,extra=''){
+ return '<div class="xa-plot-row"><div><span>'+esc(label)+'</span><b>'+esc(labelValue)+'</b></div>'+xaBar(value,max,color)+(extra?'<small>'+esc(extra)+'</small>':'')+'</div>';
+}
+function xaScoreChart(e){
+ const rows=(e?.rows||[]).filter(r=>xaFiniteScore(r.rating)).slice(0,8);if(rows.length<2)return '';
+ const systems=new Set(rows.map(r=>r.system)),same=systems.size===1,scale=same?rows[0].rating.scale:100;
+ const caption=same?xaT('Итоговые оценки','Overall ratings'):xaT('Итоги · пропорциональная шкала 100','Overall · proportional 100-point scale');
+ const scores=rows.map((r,i)=>xaPlotRow(r.title+(r.draft?' · '+xaT('черновик','draft'):''),r.rating.value/r.rating.scale*scale,scale,xaFormatScore(r.rating),i,r.owner)).join('');
+ const keys=same?xaSystemKeys(rows[0].system).filter(k=>rows.filter(r=>Number.isFinite(r.criteria?.[k])&&r.criteria[k]>0).length>=2):[];
+ const criteria=keys.length?'<details class="xa-criteria-chart"><summary>'+xaT('Сравнить критерии','Compare criteria')+'</summary><div class="xa-legend">'+rows.map((r,i)=>'<span><i class="xa-bar-color'+i%5+'"></i>'+esc(r.title+(r.owner?' · '+r.owner:''))+'</span>').join('')+'</div>'+keys.map(k=>'<div class="xa-criterion-group"><b>'+esc(xaLabel(k))+'</b>'+rows.map((r,i)=>Number.isFinite(r.criteria?.[k])&&r.criteria[k]>0?'<div class="xa-criterion-bar">'+xaBar(r.criteria[k],xaCriterionCap(r.system,k),i)+'<span>'+esc(xaCriterionText(r.system,k,r.criteria[k]))+'</span></div>':'<small>'+esc(r.title)+' · —</small>').join('')+'</div>').join('')+'</details>':'';
+ const limit=e.rows.length>rows.length?'<small>'+xaT('График показывает до 8 оценённых записей. Остальные — в таблице.','Chart shows up to 8 rated entries. See the remaining rows in the table.')+'</small>':'';
+ return '<section class="xa-chart" aria-label="'+esc(caption)+'"><div class="xa-block-title">'+caption+'</div>'+scores+criteria+limit+'</section>';
+}
+function xaVisualMarkup(v){
+ if(!v)return '';
+ let html='';
+ const p=v.prediction;
+ if(p&&Number.isFinite(p.nativeScore)&&[10,100].includes(p.scale)){
+  const confidence={low:xaT('Мало данных','Limited data'),medium:xaT('Средняя уверенность','Moderate confidence'),high:xaT('Высокая уверенность','High confidence')}[p.confidence]||'';
+  const values=Object.entries(p.criteria||{}).filter(([k,a])=>Number.isFinite(a)&&xaSystemKeys(p.system).includes(k));
+  html+='<section class="xa-chart xa-forecast-visual"><div class="xa-block-title">'+xaT('Персональный прогноз','Personal prediction')+'</div><div class="xa-forecast-head"><span>'+esc(p.title)+'</span><strong>'+esc(converterFormat(p.nativeScore,p.scale))+'<small> / '+p.scale+'</small></strong></div>'+xaBar(p.nativeScore,p.scale)+'<small>'+esc(confidence)+' · '+xaT('Прогноз не меняет сохранённую оценку','Prediction does not set your rating')+'</small>'+values.map(([k,a])=>xaPlotRow(xaLabel(k),a,xaCriterionCap(p.system,k),xaCriterionText(p.system,k,a))).join('')+'</section>';
+ }
+ for(const s of (v.profiles||[]).slice(0,3)){
+  const groups=Object.entries(s.criteria||{});
+  const genres=(s.genres||[]).filter(g=>Number.isFinite(g.mean100)).slice(0,4);
+  if(!groups.length&&!genres.length)continue;
+  html+='<details class="xa-chart xa-profile"><summary>'+xaT('Профиль оценок','Rating profile')+' · '+esc(s.name)+'</summary><small>'+esc(s.rated)+' '+xaT('оценённых записей','rated entries')+'</small>'+groups.map(([system,keys])=>'<div class="xa-block-title">'+esc(converterSystemLabel(system))+'</div>'+Object.entries(keys).map(([k,v])=>xaPlotRow(xaLabel(k),v.mean,xaCriterionCap(system,k),xaCriterionText(system,k,v.mean),0,String(v.count)+' '+xaT('оценок','ratings'))).join('')).join('')+(genres.length?'<div class="xa-block-title">'+xaT('Сильные жанры и теги · /100','Strong genres and tags · /100')+'</div>'+genres.map(g=>xaPlotRow(g.name,g.mean100,100,String(Math.round(g.mean100))+' / 100',1,String(g.count)+' '+xaT('записей','entries'))).join(''):'')+'</details>';
+ }
+ for(const pair of (v.peers||[]).slice(0,3)){
+  const rows=(pair.largestDifferences||[]).filter(r=>Number.isFinite(r.a)&&Number.isFinite(r.b));
+  if(!rows.length)continue;
+  html+='<details class="xa-chart xa-profile"><summary>'+xaT('Разница во вкусах','Taste differences')+' · '+esc(pair.left)+' / '+esc(pair.right)+'</summary><small>'+esc(pair.sharedRated)+' '+xaT('общих оценок · пропорциональная шкала 100','shared ratings · proportional 100-point scale')+'</small><div class="xa-legend"><span><i class="xa-bar-color0"></i>'+esc(pair.left)+'</span><span><i class="xa-bar-color1"></i>'+esc(pair.right)+'</span></div>'+rows.map(r=>'<div class="xa-criterion-group"><b>'+esc(r.title)+'</b><div class="xa-criterion-bar">'+xaBar(r.a,100,0)+'<span>'+Math.round(r.a)+'</span></div><div class="xa-criterion-bar">'+xaBar(r.b,100,1)+'<span>'+Math.round(r.b)+'</span></div></div>').join('')+'</details>';
+ }
+ return html;
+}
+function xaCardMarkup(ref,index){
+ if(!ref||typeof ref.name!=='string')return '';
+ const isCatalog=ref.source==='catalog',kind=({game:xaT('Игра','Game'),tv:xaT('Сериал','Series'),movie:xaT('Фильм','Movie')})[ref.kind]||'';
+ const predictions=(ref.predictions||[]).filter(p=>Number.isFinite(p.score)).slice(0,3);
+ const score=xaFiniteScore(ref.rating)?xaFormatScore(ref.rating):'';
+ const predicted=!score&&predictions.length?xaFormatScore({value:predictions[0].score*(ref.predictionScale||100)/100,scale:ref.predictionScale||100}):'';
+ const unavailable=ref.source==='peer'&&!ref.id;
+ const poster=discoverySafeUrl(ref.cover);
+ const label=isCatalog?xaT('Открыть каталог','Open catalog'):xaT('Открыть карточку','Open title');
+ return '<button type="button" class="xa-ref xa-card-ref" data-xa-ref="'+index+'" '+(unavailable?'disabled':'')+' aria-label="'+esc(label+' · '+ref.name)+'"><span class="xa-card-cover">'+(poster?'<img loading="lazy" src="'+esc(poster)+'" alt="">':'<span>'+esc((ref.name||'?').slice(0,1).toUpperCase())+'</span>')+'</span><span class="xa-card-info"><small>'+esc([kind,ref.year,ref.owner|| (isCatalog?xaT('Каталог','Catalog'):'')].filter(Boolean).join(' · '))+'</small><strong>'+esc(ref.name)+'</strong>'+(ref.genres?'<small class="xa-card-genre">'+esc(ref.genres)+'</small>':'')+(score||predicted?'<span class="xa-card-score '+(predicted?'xa-predicted':'')+'"><b>'+esc(score||predicted)+'</b><small>'+ (score?xaT('Оценка','Rating'):xaT('Прогноз','Prediction'))+'</small></span>':'')+(predictions.length>1?'<span class="xa-card-predictions">'+predictions.map(p=>'<small>'+esc(p.owner)+' · '+Math.round(p.score)+'/100</small>').join('')+'</span>':'')+'</span><span class="xa-card-arrow" aria-hidden="true"></span></button>';
+}
+
+function xaNavigate(ref){
+ const s=xgiAssistant;if(!ref||s.job)return;
+ const notice=(ru,en)=>{s.message=xaT(ru,en);xaDraw()};
+ if(document.querySelector('dialog[open]')){notice('Сначала закрой текущую карточку, чтобы не потерять черновик.','Close the current card first to protect your draft.');return}
+ if(busy){notice('Подожди, пока библиотека обновится.','Wait for the library to update.');return}
+ const movie=ref.kind!=='game';
+ if(['own','view','peer'].includes(ref.source)){
+  const i=ref.source==='own'?-1:peerLibraries.findIndex(p=>p.name===ref.owner);
+  if(ref.source!=='own'&&i<0){notice('Эта библиотека сейчас недоступна.','This library is unavailable.');return}
+  const list=ref.source==='own'?xaOwn(movie).list:(peerLibraries[i]?.library||[]).filter(g=>(g.kind==='film')===movie);
+  const match=g=>ref.id&&String(g.id)===ref.id;
+  const g=list.find(match);if(!g){notice('Запись больше не найдена в библиотеке.','This record is no longer in the library.');return}
+  if(i<0&&peerActive||i>=0&&(!peerActive||ownView?.peer!==i))selectPeer(i);
+  if(cinema!==movie)setSection(movie);
+  const current=(movie?films:games).find(match);
+  if(current){s.open=false;xaDraw();edit(current.id)}
+  return;
+ }
+ if(ref.source==='catalog'&&Number.isSafeInteger(+ref.catalogId)&&+ref.catalogId>0){
+ const url=movie?`https://www.themoviedb.org/${ref.kind==='tv'?'tv':'movie'}/${+ref.catalogId}`:ref.slug&&/^[a-z0-9-]+$/.test(ref.slug)?'https://rawg.io/games/'+ref.slug:'https://rawg.io/search?query='+encodeURIComponent(ref.name);
+ window.open(url,'_blank','noopener,noreferrer');
+ }
+}
 function xaRatingMarkup(r){if(!r?.options?.length)return '';return `<details class="xa-evidence"><summary>${esc(xaT('Сверить с библиотекой и формулой','Check library and formula'))} · ${esc(r.criterion)}</summary>${r.options.map(o=>`<div class="xa-evidence-row"><b>${esc(o.criterionValue??o.label)}${o.overallIfSelected?` → ${esc(o.overallIfSelected.value)} / ${o.overallIfSelected.scale}`:o.value!=null?` → ${esc(o.value)} / ${o.scale}`:''}</b>${o.description?`<small>${esc(o.description)}</small>`:''}${o.examples?`<small>${o.totalExamples} ${xaT('точных совпадений критерия','exact criterion matches')}</small>${o.examples.map(a=>`<span>${esc(a.title)} · ${esc(a.value)}</span>`).join('')}`:''}</div>`).join('')}</details>`;}
-function xaFormat(text){return esc(text).replace(/\*\*([^*\n]+)\*\*/g,'<strong>$1</strong>').replace(/\n/g,'<br>');}
+
 function xaMount(){const s=xgiAssistant;if(!s.host){const el=document.createElement('div');el.id='xgi-assistant';el.dataset.localizedLabel='';el.innerHTML='<button type="button" data-xa-launch class="xa-launch" aria-label="XGI Assistant" aria-expanded="false">✧</button><section class="xa-panel" data-xa-panel hidden aria-label="XGI Assistant"></section>';s.host=el;document.body.append(el);el.querySelector('[data-xa-launch]').onclick=()=>{if(s.open){s.open=false;xaDraw()}else xaOpen();};}const target=[...document.querySelectorAll('dialog[open]:not(.date-dialog):not(.forecast-dialog)')].reverse()[0]||document.body;if(s.host.parentElement!==target)target.append(s.host);const closed=target.classList?.contains('xgi-editor')&&!s.open&&!peerActive;
  if(s.host.hasAttribute('data-editor-rest')!==!!closed)s.host.toggleAttribute('data-editor-rest',!!closed);
  s.host.hidden=!reportUser||!ratingReady&&!(games.length||films.length);return s.host;}
-function xaDraw(){xaSync();const s=xgiAssistant,h=xaMount(),panel=h.querySelector('[data-xa-panel]'),launch=h.querySelector('[data-xa-launch]');h.classList.toggle('xa-expanded',s.expanded);h.classList.toggle('xa-is-open',s.open);launch.setAttribute('aria-expanded',String(s.open));launch.textContent=s.open?'×':'✧';panel.hidden=!s.open;if(!s.open||!s.owner)return;const t=xaThread()||xaNew(),input=panel.querySelector('[data-xa-input]'),draft=input?.value||'',active=document.activeElement===input,oldLog=panel.querySelector('.xa-log'),oldScroll=oldLog?.scrollTop;const d=xaDraft(),context=d?`${xaT('Карточка','Title')}: ${xaText(d.g.customTitle||d.g.name||xaT('Новая запись','New title'),70)}`:`${xaT(peerActive?'Чужая библиотека':'Моя библиотека',peerActive?'Shared library':'My library')} · ${cinema?xaT('Кино','Cinema'):xaT('Игры','Games')}`;const suggestions=d&&!d.foreign?[xaT('Помоги оценить сюжет','Help me rate the story'),xaT('Почему такая итоговая оценка?','Why this final rating?'),xaT('Найди похожие произведения','Find similar titles')]:[xaT('Во что мне поиграть дальше?','What should I play next?'),xaT('Что посмотреть вместе с друзьями?','What should I watch with friends?'),xaT('Что мои оценки говорят обо мне?','What do my ratings say about me?')];const refList=t.messages.flatMap(m=>m.refs||[]);panel.innerHTML=`<header class="xa-head"><div class="xa-mark">✧</div><div class="xa-title"><strong>XGI Assistant</strong><small>${xaT('Есть мысли? Разберёмся.','Got thoughts? Let’s figure it out.')}</small></div><button type="button" data-xa-new title="${xaT('Новый диалог','New chat')}">＋</button><button type="button" data-xa-expand title="${xaT('Развернуть / уменьшить','Expand / restore')}">${s.expanded?'↙':'↗'}</button><button type="button" data-xa-close aria-label="${xaT('Свернуть','Minimize')}">−</button></header><div class="xa-sub"><select data-xa-thread aria-label="${xaT('Диалоги','Conversations')}">${s.threads.map(th=>`<option value="${esc(th.id)}" ${th.id===t.id?'selected':''}>${esc(th.title||xaT('Новый диалог','New chat'))}</option>`).join('')}</select><button type="button" data-xa-memory aria-expanded="${!!s.memoryOpen}">${xaT('Память','Memory')}</button><button type="button" data-xa-delete title="${xaT('Удалить диалог','Delete chat')}">×</button></div><div class="xa-context" title="${esc(context)}">${esc(context)}</div><div class="xa-log" role="log" aria-live="polite">${s.memoryOpen?xaMemoryMarkup():''}${s.memoryOpen?'':t.messages.length?t.messages.map((m,i)=>`<article class="xa-msg ${m.role==='user'?'xa-user':'xa-ai'}"><div>${xaFormat(m.text)}</div>${m.role==='assistant'?`${xaRatingMarkup(m.rating)}${xaEvidenceMarkup(m.evidence)}${xaMessageBadge(m)}${(m.refs||[]).map(ref=>`<button type="button" class="xa-ref" data-xa-ref="${refList.indexOf(ref)}" ${ref.source==='peer'?'disabled':''}>${discoverySafeUrl(ref.cover)?`<img loading="lazy" alt="" src="${esc(ref.cover)}">`:''}<span>${esc(ref.name)}<small>${esc(ref.year||'')} ${ref.source==='catalog'?' · '+xaT('Каталог','Catalog'):''}</small></span></button>`).join('')}<button type="button" class="xa-copy" data-xa-copy="${i}">${xaT('Копировать','Copy')}</button>`:''}</article>`).join(''):`<div class="xa-welcome"><div class="xa-mark">✧</div><h3>${xaT('Ну что, разберём твой вкус?','Ready to unpack your taste?')}</h3><p>${xaT('Оценки, спорные баллы, подборки — давай по делу.','Ratings, tough calls, recommendations — let’s get into it.')}</p>${suggestions.map((q,i)=>`<button type="button" data-xa-suggest="${i}">${esc(q)}</button>`).join('')}</div>`}${s.message?`<p class="xa-status" role="status">${esc(s.message)}</p>`:''}</div><div class="xa-compose"><textarea data-xa-input rows="2" maxlength="1800" placeholder="${xaT('Есть вопрос?','Ask away…')}"></textarea><button type="button" class="xa-send" data-xa-send aria-label="${s.job?xaT('Остановить','Stop'):xaT('Отправить','Send')}">${s.job?'■':'↑'}</button></div><div class="xa-footer"><span>${xaT('Только чтение · контекст передаётся ИИ-провайдеру · история на устройстве','Read only · context sent to AI provider · history on device')}${s.storageError?' · '+xaT('Не удалось сохранить','Save failed'):''}</span>${!s.job&&t.messages.at(-1)?.role==='user'?`<button type="button" data-xa-retry>${xaT('Повторить','Retry')}</button>`:''}</div>`;const $a=q=>panel.querySelector(q),el=$a('[data-xa-input]');el.value=draft;
- $a('[data-xa-memory]').onclick=()=>{s.memoryOpen=!s.memoryOpen;s.memoryEdit='';xaDraw()};
+function xaFormat(text){
+ const fmt=s=>esc(s).replace(/\*\*([^*\n]+)\*\*/g,'<strong>$1</strong>');
+ return String(text||'').split(/\r?\n/).map(line=>{
+  const heading=line.match(/^#{1,4}\s+(.+)$/),bullet=line.match(/^\s*[-*•]\s+(.+)$/),number=line.match(/^\s*(\d+[.)])\s+(.+)$/);
+  return heading?'<div class="xa-text-heading">'+fmt(heading[1])+'</div>':bullet||number?'<div class="xa-text-list"><span>'+esc(number?number[1]:'•')+'</span><div>'+fmt(bullet?bullet[1]:number[2])+'</div></div>':line?'<div>'+fmt(line)+'</div>':'<div class="xa-text-space"></div>';
+ }).join('');
+}
+function xaTitle(t){return t.title||xaT('Новый диалог','New chat')}
+function xaCardGroup(refs,all,title){return refs.length?'<section class="xa-ref-group"><div class="xa-block-title">'+title+'</div><div class="xa-card-grid">'+refs.map(r=>xaCardMarkup(r,all.indexOf(r))).join('')+'</div></section>':''}
+function xaTurnMarkup(m,i,t,refs,s){
+ const disabled=s.job?'disabled':'',edit=s.editIndex===i&&m.role==='user';
+ if(m.role==='user')return '<article class="xa-msg xa-user">'+(edit?'<textarea data-xa-edit-input maxlength="1800" rows="4">'+esc(m.text)+'</textarea><small>'+xaT(i<t.messages.length-1?'Создаст отдельную ветку диалога.':'Будет отправлено заново.',i<t.messages.length-1?'Creates a separate conversation branch.':'Will be sent again.')+'</small><div class="xa-turn-actions"><button data-xa-edit-save type="button" class="xa-action-primary">'+xaT('Отправить','Send')+'</button><button data-xa-edit-cancel type="button">'+xaT('Отмена','Cancel')+'</button></div>':'<div class="xa-text">'+xaFormat(m.text)+'</div><div class="xa-turn-actions"><button type="button" '+disabled+' data-xa-edit="'+i+'">'+xaT('Изменить','Edit')+'</button></div>')+'</article>';
+ const auto=new Set(m.autoCards||[]),actual=(m.refs||[]).filter(r=>!auto.has(r.catalogId+'|'+r.kind)),suggested=(m.refs||[]).filter(r=>auto.has(r.catalogId+'|'+r.kind));
+ return '<article class="xa-msg xa-ai"><div class="xa-ai-author"><span>✧</span><b>XGI Assistant</b></div><div class="xa-text">'+xaFormat(m.text)+'</div>'+xaScoreChart(m.evidence)+xaVisualMarkup(m.visuals)+xaRatingMarkup(m.rating)+xaEvidenceMarkup(m.evidence)+xaCardGroup(actual,refs,xaT('Произведения в ответе','Titles in the answer'))+xaCardGroup(suggested,refs,xaT('Ещё из каталога','More from the catalog'))+'<div class="xa-turn-footer">'+xaMessageBadge(m)+'<div class="xa-turn-actions"><button type="button" data-xa-copy="'+i+'">'+xaT('Копировать','Copy')+'</button>'+(!m.local||m.degraded?'<button type="button" '+disabled+' data-xa-regenerate="'+i+'" title="'+xaT('Один новый запрос к ИИ','One new AI request')+'">↻ '+xaT('Заново','Regenerate')+'</button>':'')+'</div></div></article>';
+}
+function xaDraw(){
+ xaSync();const s=xgiAssistant,h=xaMount(),panel=h.querySelector('[data-xa-panel]'),launch=h.querySelector('[data-xa-launch]');
+ h.classList.toggle('xa-expanded',s.expanded);h.classList.toggle('xa-is-open',s.open);launch.setAttribute('aria-expanded',String(s.open));launch.textContent=s.open?'×':'✧';launch.title=xaT('ИИ-ассистент','AI assistant');panel.hidden=!s.open;if(!s.open||!s.owner)return;
+ const t=xaThread()||xaNew();if(!t)return;
+ s.drafts=s.drafts||{};
+ const oldInput=panel.querySelector('[data-xa-input]'),oldLog=panel.querySelector('.xa-log'),oldThread=oldInput?.dataset.thread,active=document.activeElement===oldInput,caret=oldInput?.selectionStart,scroll=oldLog?.scrollTop||0,nearBottom=!oldLog||oldLog.scrollHeight-oldLog.clientHeight-scroll<65;
+ if(oldInput&&oldThread===t.id)s.drafts[t.id]=oldInput.value;
+ const draft=s.drafts[t.id]||'',d=xaDraft(),context=d?xaT('Карточка','Title')+' · '+xaText(d.g.customTitle||d.g.name||xaT('Новая запись','New title'),90):xaT(peerActive?'Чужая библиотека':'Моя библиотека',peerActive?'Shared library':'My library')+' · '+(cinema?xaT('Кино','Cinema'):xaT('Игры','Games'));
+ const suggestions=d&&!d.foreign?[xaT('Помоги оценить сюжет','Help me rate the story'),xaT('Почему такая итоговая оценка?','Why this final rating?'),xaT('Найди похожие произведения','Find similar titles')]:[cinema?xaT('Что мне посмотреть дальше?','What should I watch next?'):xaT('Во что мне поиграть дальше?','What should I play next?'),xaT('Что посмотреть вместе с друзьями?','What should I watch with friends?'),xaT('Что мои оценки говорят обо мне?','What do my ratings say about me?')];
+ const refs=t.messages.flatMap(m=>m.refs||[]),disabled=s.job?'disabled':'',threads=s.threads.slice().sort((a,b)=>(b.updatedAt||0)-(a.updatedAt||0));
+ panel.innerHTML=`<header class="xa-head"><div class="xa-mark">✧</div><div class="xa-title"><strong>XGI Assistant</strong><small>${xaT('По делу, без спойлеров','Straight to the point, spoiler-free')}</small></div><button type="button" data-xa-history aria-pressed="${!!s.historyOpen}" title="${xaT('Диалоги','Conversations')}" aria-label="${xaT('Диалоги','Conversations')}">☰</button><button type="button" data-xa-new ${disabled} title="${xaT('Новый диалог','New chat')}" aria-label="${xaT('Новый диалог','New chat')}">＋</button><button type="button" data-xa-expand title="${s.expanded?xaT('Обычный режим','Compact mode'):xaT('На весь экран','Full screen')}" aria-label="${s.expanded?xaT('Обычный режим','Compact mode'):xaT('На весь экран','Full screen')}"></button><button type="button" data-xa-close aria-label="${xaT('Свернуть','Minimize')}" title="${xaT('Свернуть','Minimize')}">−</button></header>
+ <div class="xa-shell ${s.historyOpen?'xa-show-history':''}"><aside class="xa-sidebar" aria-label="${xaT('История диалогов','Chat history')}"><div class="xa-sidebar-head"><strong>${xaT('Диалоги','Chats')}</strong><small>${s.threads.length}/${xaThreadLimit}</small></div><input type="search" data-xa-search placeholder="${xaT('Найти в диалогах…','Search chats…')}" aria-label="${xaT('Поиск по диалогам','Search chats')}"><div class="xa-thread-list">${threads.map(th=>`<button type="button" class="xa-thread-item ${th.id===t.id?'active':''}" ${disabled} data-xa-thread="${esc(th.id)}" aria-pressed="${th.id===t.id}"><strong>${esc(xaTitle(th))}</strong><small>${esc(xaText(th.messages.at(-1)?.text||xaT('Пока пусто','No messages yet'),85))}</small></button>`).join('')}<p data-xa-no-results hidden>${xaT('Ничего не нашлось.','No matches.')}</p></div>${s.historyOpen&&s.message&&!s.job?`<small role="status">${esc(s.message)}</small>`:''}<small class="xa-history-note">${xaT('История хранится на этом устройстве.','History stays on this device.')}</small></aside>
+ <div class="xa-main"><div class="xa-sub"><div class="xa-current"><strong title="${esc(xaTitle(t))}">${esc(xaTitle(t))}</strong><small title="${esc(context)}">${esc(context)}</small></div><button type="button" data-xa-rename ${disabled} title="${xaT('Переименовать','Rename')}" aria-label="${xaT('Переименовать','Rename')}">✎</button><button type="button" data-xa-delete ${disabled} title="${xaT('Удалить диалог','Delete chat')}" aria-label="${xaT('Удалить диалог','Delete chat')}">×</button><button type="button" data-xa-memory aria-expanded="${!!s.memoryOpen}">${xaT('Память','Memory')}</button></div>
+ ${s.rename?`<div class="xa-rename-box"><input data-xa-rename-input maxlength="64" value="${esc(xaTitle(t))}" aria-label="${xaT('Название диалога','Chat title')}"><button data-xa-rename-save type="button">${xaT('Готово','Done')}</button><button data-xa-rename-cancel type="button" aria-label="${xaT('Отмена','Cancel')}">×</button></div>`:''}
+ <div class="xa-log" role="log" aria-live="polite">${s.memoryOpen?xaMemoryMarkup():t.messages.length?t.messages.map((m,i)=>xaTurnMarkup(m,i,t,refs,s)).join(''):`<div class="xa-welcome"><div class="xa-mark">✧</div><h3>${xaT('Ну что, разберём твой вкус?','Ready to unpack your taste?')}</h3><p>${xaT('Спорные оценки, игры на вечер и твои странно точные предпочтения.','Tough ratings, games for tonight, and your oddly specific tastes.')}</p>${suggestions.map((q,i)=>`<button type="button" data-xa-suggest="${i}" ${disabled}>${esc(q)}<span>↗</span></button>`).join('')}</div>`}${s.message?`<p class="xa-status" role="status">${s.job?'<span class="xa-working"></span>':''}${esc(s.message)}</p>`:''}</div>
+ <div class="xa-compose"><textarea data-xa-input data-thread="${esc(t.id)}" rows="2" maxlength="1800" placeholder="${xaT('Спроси что-нибудь…','Ask away…')}"></textarea><button type="button" class="xa-send" data-xa-send aria-label="${s.job?xaT('Остановить','Stop'):xaT('Отправить','Send')}">${s.job?'■':'↑'}</button></div><div class="xa-footer"><span>${xaT('Только чтение · контекст передаётся ИИ-провайдеру','Read only · context sent to AI provider')}${s.storageError?' · '+xaT('История не сохранена','History save failed'):''}</span>${!s.job&&t.messages.at(-1)?.role==='user'?'<button type="button" data-xa-retry>'+xaT('Повторить','Retry')+'</button>':''}</div></div></div>`;
+ const $a=q=>panel.querySelector(q),el=$a('[data-xa-input]');el.value=draft;
+ const filter=()=>{const term=xaNorm($a('[data-xa-search]').value);s.historyQuery=$a('[data-xa-search]').value;let n=0;for(const b of panel.querySelectorAll('[data-xa-thread]')){const th=s.threads.find(t=>t.id===b.dataset.xaThread);b.hidden=!!term&&!xaNorm(xaTitle(th)+' '+th.messages.map(m=>m.text).join(' ')).includes(term);if(!b.hidden)n++}$a('[data-xa-no-results]').hidden=!!n};
+ $a('[data-xa-search]').value=s.historyQuery||'';$a('[data-xa-search]').oninput=filter;filter();
+ const reset=()=>{s.message='';s.rename=false;s.editIndex=null;s.memoryOpen=false;s.memoryEdit='';s.scrollBottom=true;};
+ $a('[data-xa-history]').onclick=()=>{s.historyOpen=!s.historyOpen;xaDraw();if(s.historyOpen&&(!s.expanded||innerWidth<=740))$a('[data-xa-search]')?.focus()};
+ $a('[data-xa-new]').onclick=()=>{if(s.job)return;if(xaNew()){reset();s.historyQuery='';s.historyOpen=s.expanded&&innerWidth>740;}xaDraw();};
+ for(const b of panel.querySelectorAll('[data-xa-thread]'))b.onclick=()=>{if(s.job)return;s.active=b.dataset.xaThread;reset();s.historyOpen=s.expanded&&innerWidth>740;xaPersist();xaDraw()};
+ $a('[data-xa-close]').onclick=()=>{s.open=false;xaDraw()};
+ $a('[data-xa-expand]').onclick=()=>{s.expanded=!s.expanded;s.historyOpen=s.expanded&&innerWidth>740;xaDraw()};
+ panel.onkeydown=e=>{if(e.key==='Escape'&&s.expanded){e.stopPropagation();e.preventDefault();s.expanded=false;s.historyOpen=false;xaDraw()}};
+ $a('[data-xa-rename]').onclick=()=>{s.rename=!s.rename;xaDraw();$a('[data-xa-rename-input]')?.select()};
+ const rename=$a('[data-xa-rename-input]'),saveName=()=>{if(s.job||!rename?.value.trim())return;t.title=xaText(rename.value.trim(),64);s.rename=false;xaPersist();xaDraw()};
+ if(rename){$a('[data-xa-rename-save]').onclick=saveName;$a('[data-xa-rename-cancel]').onclick=()=>{s.rename=false;xaDraw()};rename.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();saveName()}}}
+ $a('[data-xa-delete]').onclick=()=>{if(s.job||!confirm(xaT('Удалить этот диалог?','Delete this chat?')))return;s.threads=s.threads.filter(th=>th.id!==t.id);delete s.drafts[t.id];s.active=s.threads[0]?.id||'';if(!xaThread())xaNew();reset();xaPersist();xaDraw()};
+ $a('[data-xa-memory]').onclick=()=>{s.memoryOpen=!s.memoryOpen;s.memoryEdit='';s.editIndex=null;xaDraw()};
  const memInput=$a('[data-xa-memory-input]'),memAdd=$a('[data-xa-memory-add]');
  if(memAdd)memAdd.onclick=()=>{const input=memInput.value.trim(),id=s.memoryEdit;
  const edited=id&&input&&input.length<=240&&xaMemory().some(m=>m.id===id)&&xaMemorySave(xaMemory().map(m=>m.id===id?{...m,text:input}:m));
@@ -1508,7 +1706,21 @@ function xaDraw(){xaSync();const s=xgiAssistant,h=xaMount(),panel=h.querySelecto
  for(const b of panel.querySelectorAll('[data-xa-memory-edit]'))b.onclick=()=>{const m=xaMemory().find(x=>x.id===b.dataset.xaMemoryEdit);if(!m)return;s.memoryEdit=m.id;memInput.value=m.text;memInput.focus()};
  if(memInput)memInput.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();memAdd.click()}};
  for(const b of panel.querySelectorAll('[data-xa-memory-delete]'))b.onclick=()=>{if(xaMemorySave(xaMemory().filter(m=>m.id!==b.dataset.xaMemoryDelete)))xaDraw()};
- el.onkeydown=e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing){e.preventDefault();if(!s.job){const v=el.value;el.value='';xaSend(v);}}};$a('[data-xa-send]').onclick=()=>{if(s.job)xaStop();else{const v=el.value;if(v.trim()){el.value='';xaSend(v);}}};$a('[data-xa-new]').onclick=()=>{xaStop();xaNew();s.message='';el.value='';xaDraw()};$a('[data-xa-close]').onclick=()=>{s.open=false;xaDraw()};$a('[data-xa-expand]').onclick=()=>{s.expanded=!s.expanded;xaDraw()};$a('[data-xa-thread]').onchange=e=>{xaStop();s.active=e.target.value;s.message='';el.value='';xaPersist();xaDraw()};$a('[data-xa-delete]').onclick=()=>{if(!confirm(xaT('Удалить этот диалог?','Delete this chat?')))return;xaStop();s.threads=s.threads.filter(th=>th.id!==t.id);s.active=s.threads[0]?.id||'';if(!xaThread())xaNew();s.message='';el.value='';xaPersist();xaDraw()};$a('[data-xa-retry]')?.addEventListener('click',()=>xaSend(t.messages.at(-1).text,true));for(const b of panel.querySelectorAll('[data-xa-suggest]'))b.onclick=()=>xaSend(suggestions[+b.dataset.xaSuggest]);for(const b of panel.querySelectorAll('[data-xa-ref]'))b.onclick=()=>xaNavigate(refList[+b.dataset.xaRef]);for(const b of panel.querySelectorAll('[data-xa-copy]'))b.onclick=async()=>{try{await navigator.clipboard.writeText(t.messages[+b.dataset.xaCopy].text);b.textContent=xaT('Скопировано','Copied')}catch{b.textContent=xaT('Не удалось скопировать','Copy failed')}};const log=$a('.xa-log');log.scrollTop=s.memoryOpen?0:s.job||!active?log.scrollHeight:oldScroll??log.scrollHeight;if(active)el.focus();}
+ el.oninput=()=>{s.drafts[t.id]=el.value};const send=()=>{if(s.job){xaStop();return}const v=el.value;if(!v.trim())return;s.drafts[t.id]='';el.value='';xaSend(v)};
+ el.onkeydown=e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing){e.preventDefault();if(!s.job)send()}};$a('[data-xa-send]').onclick=send;
+ $a('[data-xa-retry]')?.addEventListener('click',()=>xaSend(t.messages.at(-1).text,true));
+ for(const b of panel.querySelectorAll('[data-xa-suggest]'))b.onclick=()=>xaSend(suggestions[+b.dataset.xaSuggest]);
+ for(const b of panel.querySelectorAll('[data-xa-edit]'))b.onclick=()=>{if(s.job)return;s.editIndex=+b.dataset.xaEdit;xaDraw();$a('[data-xa-edit-input]')?.focus()};
+ $a('[data-xa-edit-save]')?.addEventListener('click',()=>xaEditTurn(s.editIndex,$a('[data-xa-edit-input]').value));
+ $a('[data-xa-edit-cancel]')?.addEventListener('click',()=>{s.editIndex=null;xaDraw()});
+ for(const b of panel.querySelectorAll('[data-xa-regenerate]'))b.onclick=()=>xaRegenerate(+b.dataset.xaRegenerate);
+ for(const b of panel.querySelectorAll('[data-xa-ref]'))b.onclick=()=>xaNavigate(refs[+b.dataset.xaRef]);
+ for(const b of panel.querySelectorAll('[data-xa-copy]'))b.onclick=async()=>{try{await navigator.clipboard.writeText(t.messages[+b.dataset.xaCopy].text);b.textContent=xaT('Скопировано','Copied')}catch{b.textContent=xaT('Не удалось скопировать','Copy failed')}};
+ for(const img of panel.querySelectorAll('.xa-card-cover img')){const fallback=()=>{img.hidden=true;img.parentElement.classList.add('xa-cover-fallback')};img.onerror=fallback;if(img.complete&&!img.naturalWidth)fallback()}
+ const log=$a('.xa-log');log.scrollTop=s.memoryOpen?0:s.scrollBottom||nearBottom||oldThread!==t.id?log.scrollHeight:scroll;s.scrollBottom=false;
+ if(active&&oldThread===t.id&&!s.memoryOpen&&(!s.historyOpen||s.expanded&&innerWidth>740)){el.focus({preventScroll:true});if(caret!=null)el.setSelectionRange(caret,caret)}
+}
+
 // Reparent into the active native dialog so the assistant stays interactive in its top layer.
 let xaObserverScheduled=false;function xaRefresh(){if(xaObserverScheduled)return;xaObserverScheduled=true;queueMicrotask(()=>{xaObserverScheduled=false;const s=xgiAssistant,changed=xaSync(),target=[...document.querySelectorAll('dialog[open]:not(.date-dialog):not(.forecast-dialog)')].reverse()[0]||document.body,move=s.host?.parentElement!==target,lang=s.lang!==siteLanguage;const contextKey=[page,cinema,peerActive,ownView?.peer,target===document.body?'body':target.querySelector('input[name=name]')?.value||target.className].join('|');if(!s.host||changed||move||lang||s.contextKey!==contextKey){s.lang=siteLanguage;s.contextKey=contextKey;xaDraw();}else xaMount();});}
 new MutationObserver(records=>{if(records.every(r=>xgiAssistant.host?.contains(r.target)))return;xaRefresh();}).observe(document.body,{childList:true,subtree:true,attributes:true,attributeFilter:['open','hidden','class']});
