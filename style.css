@@ -771,3 +771,14 @@ dialog.xgi-editor .rank-track .cinema-neighbor:not(:has(img)){grid-template-colu
  dialog.xgi-editor .rank-track .cinema-neighbor span[data-custom-title]{-webkit-line-clamp:1}
  dialog.xgi-editor .rank-track .cinema-neighbor>b{grid-area:1/1;align-self:end;background:#10151bf2;border-radius:4px;padding:2px 3px;font-size:10px;z-index:1}
 }
+.tmdb-badge{display:inline-flex;align-items:center;gap:5px;background:#0c161eef;border:1px solid #347582;border-radius:7px;padding:5px 6px;line-height:1;color:#efffff;font-variant-numeric:tabular-nums}
+.tmdb-badge small{color:#65dfcf;font-size:9px;letter-spacing:0;font-weight:800}
+.tmdb-badge b{font-size:15px;color:#efffff}
+.discover-art>.tmdb-badge,.discover-hero>.tmdb-badge{position:absolute;right:7px;top:7px;z-index:2}
+.discover-art>.tmdb-badge{flex-direction:column;gap:2px;min-width:40px}
+.discover-art>.tmdb-badge+.discover-score{top:7px;left:7px;font-size:16px;padding:5px;display:flex;flex-direction:column;align-items:center;gap:2px;min-width:40px}
+.discover-art>.tmdb-badge+.discover-score small{font-size:9px}
+.discover-hero>.tmdb-badge{top:14px;right:14px;padding:8px 10px}
+.discover-hero>.tmdb-badge b{font-size:18px}
+.discover-dialog-title .tmdb-badge{margin:4px 0}
+@media(max-width:600px){.discover-hero>.tmdb-badge~.discover-hero-content{padding-top:56px}}
