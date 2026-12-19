@@ -744,3 +744,12 @@ dialog.xgi-editor .fields .editor-history .history-count button{position:relativ
 dialog.xgi-editor .history-count button::before,dialog.xgi-editor .history-count button:last-child::after{content:"";position:absolute;top:50%;left:50%;width:12px;height:2px;transform:translate(-50%,-50%);background:currentColor;border-radius:2px}
 dialog.xgi-editor .history-count button:last-child::after{width:2px;height:12px}
 dialog.xgi-editor .fields .history-count input[type=number]:focus{outline:none}dialog.xgi-editor .fields .history-count:focus-within{border-color:#a6e57e;box-shadow:0 0 0 1px #a6e57e44}
+dialog.xgi-editor .fields .editor-history.cinema-history{grid-template-columns:clamp(140px,22%,188px) minmax(0,1fr) max-content}
+dialog.xgi-editor .fields .cinema-history .not-watched{height:40px;box-sizing:border-box;white-space:nowrap;cursor:pointer;gap:8px;padding:0 12px}
+dialog.xgi-editor .fields .cinema-history .not-watched input{margin:0;height:16px;min-height:16px;cursor:pointer}
+@media(max-width:640px){
+ dialog.xgi-editor .fields .editor-history.cinema-history{grid-template-columns:minmax(116px,.85fr) minmax(140px,1.15fr);row-gap:6px}
+ dialog.xgi-editor .fields .cinema-history .not-watched{grid-column:1/-1;justify-self:end;border:0;background:transparent;padding:0 4px;min-height:32px;height:32px}
+}
+@media(max-width:350px){dialog.xgi-editor .fields .editor-history.cinema-history{grid-template-columns:minmax(0,1fr)}}
+dialog.xgi-editor .fields .cinema-history .not-watched{grid-column:3;grid-row:1}@media(max-width:640px){dialog.xgi-editor .fields .cinema-history .not-watched{grid-column:1/-1;grid-row:auto}}

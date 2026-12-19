@@ -1818,6 +1818,7 @@ function layoutEditor232(d,f,movie){
  if(runs||last){
    const history=document.createElement('div');history.className='editor-history wide';fields.append(history);
    if(runs)history.append(runs);if(last){last.firstChild.textContent=movie?t('Последний просмотр','Last watched'):t('Последнее прохождение','Last played');history.append(last)}
+   if(watched){history.classList.add("cinema-history");history.append(watched)}
  }
  if(scores.length)fields.append(section('Оценивание','Rating'),...scores);
  if(cover){fields.append(section('Обложка','Cover'),cover);}
