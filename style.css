@@ -753,3 +753,7 @@ dialog.xgi-editor .fields .cinema-history .not-watched input{margin:0;height:16p
 }
 @media(max-width:350px){dialog.xgi-editor .fields .editor-history.cinema-history{grid-template-columns:minmax(0,1fr)}}
 dialog.xgi-editor .fields .cinema-history .not-watched{grid-column:3;grid-row:1}@media(max-width:640px){dialog.xgi-editor .fields .cinema-history .not-watched{grid-column:1/-1;grid-row:auto}}
+.analytics-page .an-filters [data-an-share]{padding:9px 14px;font-size:13px;min-height:38px;white-space:nowrap}
+dialog.report-share{width:min(440px,94vw);padding:20px}
+.report-share h2{margin:0;font-size:20px}.report-share .report-check{display:flex;align-items:center;gap:9px;margin:15px 0;font-size:13px;cursor:pointer}
+.report-share .report-check input{width:17px;height:17px;flex:none;accent-color:#a6e57e}.report-share p{font-size:13px;color:var(--x-muted);line-height:1.5}.report-share .primary{width:100%}
