@@ -506,7 +506,54 @@ function mountActorPool(d,g,preview){const target=d.querySelector('[data-preview
 
 function personResult(x){return {id:x.id,name:x.name,english:x.original_name||'',photo:x.profile_path?'https://image.tmdb.org/t/p/w185'+x.profile_path:'',known:(x.known_for||[]).map(y=>y.title||y.name).filter(Boolean).slice(0,3).join(' · '),remote:true}}
 async function bilingualPerson(a){try{const [ru,en]=await Promise.all(['ru-RU','en-US'].map(language=>tmdb({action:'person_details',id:a.id,language})));return {...a,name:ru.name||a.name,english:en.name||a.english||a.name,remote:false}}catch{return {...a,remote:false}}}
-function mountDirectorSearch(d,g){const field=d.querySelector('[name="director"]');if(!field||d.querySelector('[data-director-search]'))return;const en=siteLanguage==='en',wrap=document.createElement('div');wrap.dataset.directorSearch='1';if(d.classList.contains('xgi-editor'))wrap.classList.add('wide');const q=document.createElement('input');q.placeholder=en?'Search directors in TMDB…':'Поиск режиссёров в TMDB…';const out=document.createElement('div');out.className='actor-pool-results';wrap.append(q,out);field.parentElement.after(wrap);let seq=0,timer;q.oninput=e=>{e.stopPropagation();clearTimeout(timer);const n=++seq;out.replaceChildren();if(q.value.trim().length<2)return;timer=setTimeout(async()=>{try{const data=await searchPeople(q.value.trim(),en);if(n!==seq||!q.isConnected)return;for(const x of (data.results||[]).sort((a,b)=>Number(b.known_for_department==='Directing')-Number(a.known_for_department==='Directing'))){const a=personResult(x),b=document.createElement('button');b.type='button';b.className='actor-pool-item';if(a.photo){const im=document.createElement('img');im.src=a.photo;b.append(im)}const span=document.createElement('span');span.textContent=en?(a.english||a.name):a.name;b.append(span);b.onclick=async()=>{const p=await bilingualPerson(a);if(!d.open||peerActive)return;g.director=p.name;g.english={...g.english,director:p.english||p.name};g.director_id=p.id;field.value=en?g.english.director:g.director;out.replaceChildren();q.value=''};out.append(b)}}catch{out.textContent=en?'TMDB unavailable':'TMDB недоступен'}},350)};q.onchange=e=>e.stopPropagation();q.onkeydown=e=>{if(e.key==='Enter')e.preventDefault()}}
+function mountDirectorSearch(d,g){
+ const field=d.querySelector('[name="director"]');if(!field||d.querySelector('[data-director-search]'))return;
+ const en=siteLanguage==='en',wrap=document.createElement('div'),out=document.createElement('div');
+ wrap.dataset.directorSearch='1';wrap.className='wide';wrap.hidden=true;out.className='actor-pool-results';out.setAttribute('aria-live','polite');wrap.append(out);
+ const label=field.closest('label');label.classList.add('wide');label.after(wrap);
+ field.autocomplete='off';field.placeholder=en?'Enter a name to search TMDB':'Введите имя для поиска в TMDB';
+ const ru=parts(g.director),eng=parts(g.english?.director),names=new Map();
+ ru.forEach((name,i)=>{const english=eng.length===ru.length?eng[i]:name;names.set(en?english:name,{name,english,id:ru.length===1?g.director_id:null})});
+ let seq=0,timer;
+ const clear=()=>{clearTimeout(timer);seq++;wrap.hidden=true;out.replaceChildren()};
+ const valid=(n,v)=>n===seq&&d.open&&wrap.isConnected&&!peerActive&&field.value===v;
+ function sync(){
+  const people=parts(field.value).map(v=>names.get(v)||{name:v,english:v});
+  g.director=people.map(p=>p.name).join(', ');
+  g.english={...g.english,director:people.map(p=>p.english||p.name).join(', ')};
+  if(people.length===1&&people[0].id)g.director_id=people[0].id;else delete g.director_id;
+ }
+ field.oninput=e=>{
+  clear();if(!wrap.isConnected||peerActive)return;
+  sync();const v=field.value,n=seq,pos=field.selectionStart??v.length,start=v.lastIndexOf(',',pos-1)+1,end=v.indexOf(',',pos),query=v.slice(start,end<0?v.length:end).trim();
+  if(query.length<2||e.isComposing)return;
+  timer=setTimeout(async()=>{
+   if(!valid(n,v))return;
+   try{
+    const data=await searchPeople(query,en);if(!valid(n,v))return;
+    for(const x of (data.results||[]).filter(x=>x.name).sort((a,b)=>Number(b.known_for_department==='Directing')-Number(a.known_for_department==='Directing')).slice(0,10)){
+     const a=personResult(x),b=document.createElement('button');b.type='button';b.className='actor-pool-item';
+     if(a.photo){const im=document.createElement('img');im.alt='';im.src=a.photo;b.append(im)}
+     const span=document.createElement('span');span.textContent=en?(a.english||a.name):a.name;b.append(span);
+     b.onclick=async()=>{
+      if(!valid(n,v))return;
+      clear();const ticket=seq,p=await bilingualPerson(a);if(!valid(ticket,v))return;
+      const display=en?(p.english||p.name):p.name;names.set(display,p);
+      field.value=parts(v.slice(0,start)+display+(end<0?'':v.slice(end))).join(', ');
+      sync();field.dispatchEvent(new Event('change',{bubbles:true}));field.focus();
+     };out.append(b);
+    }
+    wrap.hidden=!out.childElementCount;
+   }catch{if(valid(n,v)){out.textContent=en?'TMDB unavailable':'TMDB недоступен';wrap.hidden=false}}
+  },350);
+ };
+ field.onkeydown=e=>{if(e.key==='Enter'&&!e.isComposing){e.preventDefault();clear()}};
+ d.addEventListener('keydown',e=>{if(e.key==='Escape'&&!wrap.hidden){e.preventDefault();e.stopPropagation();clear()}});
+ d.addEventListener('focusin',e=>{if(!wrap.hidden&&e.target!==field&&!wrap.contains(e.target))clear()});
+ d.addEventListener('pointerdown',e=>{if(e.target!==field&&!wrap.contains(e.target))clear()});
+ d.addEventListener('close',clear,{once:true});
+}
+
 
 function genreAliases(v){const dict={...uiEnglish,...extraEnglish,...filmGenreEnglish,'Экшен':'Action','Боевик':'Action','Приключения':'Adventure','Ролевые':'RPG','Ролевая игра':'RPG','Стратегия':'Strategy','Шутер':'Shooter','Гонки':'Racing','Симулятор':'Simulation','Ужасы':'Horror','Фантастика':'Science Fiction','Научная фантастика':'Science Fiction','Фэнтези':'Fantasy','Драма':'Drama','Комедия':'Comedy','Триллер':'Thriller','Детектив':'Mystery','Криминал':'Crime','Мелодрама':'Romance','Мультфильм':'Animation','Документальный':'Documentary','Семейный':'Family','Военный':'War','История':'History','Вестерн':'Western'};const norm=x=>String(x||'').toLowerCase().replace(/ё/g,'е').trim();const n=norm(v), canonical=norm(Object.entries(dict).find(([k])=>norm(k)===n)?.[1]||v);return [...new Set([n,canonical,norm(genreCanonical(v)),norm(genreRussian[genreCanonical(v)]||v),...Object.entries(dict).filter(([,x])=>norm(x)===canonical).map(([k])=>norm(k))])];}
 function genreMatches(v,q){const n=String(q||'').toLowerCase().replace(/ё/g,'е').trim();return !n||genreAliases(v).some(x=>x.includes(n));}
