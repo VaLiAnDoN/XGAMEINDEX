@@ -782,3 +782,4 @@ dialog.xgi-editor .rank-track .cinema-neighbor:not(:has(img)){grid-template-colu
 .discover-hero>.tmdb-badge b{font-size:18px}
 .discover-dialog-title .tmdb-badge{margin:4px 0}
 @media(max-width:600px){.discover-hero>.tmdb-badge~.discover-hero-content{padding-top:56px}}
+.store-link{display:inline-block;margin-top:5px;font-size:13px;color:#83cef9;text-decoration:none;font-weight:600}.store-link:hover{text-decoration:underline}.store-link[hidden]{display:none}.tmdb-badge.steam-badge{border-color:#376693;background:#101e2df5}.steam-badge small{color:#86d1ff}
