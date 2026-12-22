@@ -784,3 +784,15 @@ dialog.xgi-editor .rank-track .cinema-neighbor:not(:has(img)){grid-template-colu
 @media(max-width:600px){.discover-hero>.tmdb-badge~.discover-hero-content{padding-top:56px}}
 .store-link{display:inline-block;margin-top:5px;font-size:13px;color:#83cef9;text-decoration:none;font-weight:600}.store-link:hover{text-decoration:underline}.store-link[hidden]{display:none}.tmdb-badge.steam-badge{border-color:#376693;background:#101e2df5}.steam-badge small{color:#86d1ff}
 .discover-card-actions:has([data-played]){grid-template-columns:repeat(2,minmax(0,1fr))}.discover-card-actions:has([data-played]) [data-rate]{grid-column:auto}.discover-card-actions:has([data-played]) button{font-size:12px;padding:5px 2px;overflow-wrap:anywhere}.discover-hero-buttons{flex-wrap:wrap}
+dialog.xgi-editor[style*="--xr-offset"]{margin-left:var(--xr-offset);margin-right:auto}
+.xg-ref{position:fixed;top:50%;transform:translateY(-50%);right:12px;width:min(316px,94vw);max-height:90dvh;overflow:auto;z-index:500;padding:16px;border:1px solid var(--x-line);background:var(--x-panel);color:inherit;border-radius:18px;box-shadow:0 14px 44px #0005;box-sizing:border-box}
+.xg-ref[hidden],.xr-list[hidden]{display:none!important}
+.xg-ref.xr-small{max-height:48dvh;top:auto;bottom:10px;transform:none}
+.xr-top{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}
+.xg-ref input,.xr-list button{width:100%;box-sizing:border-box}
+.xr-list{max-height:30dvh;overflow:auto}.xr-list button{text-align:left;white-space:normal;margin-top:5px;font-size:13px}
+.xr-values h3{font-size:16px;margin:14px 0;overflow-wrap:anywhere}
+.xr-row{display:grid;grid-template-columns:1fr 60px 60px;align-items:center;font-size:13px;gap:3px;padding:8px 0;border-bottom:1px solid var(--x-line)}
+.xr-row>*:not(:first-child){text-align:center}.xr-row:first-of-type{font-size:11px;color:var(--x-muted)}.xr-row:last-child{font-weight:bold;font-size:17px;border:none}
+.steam-badge.xr-missing b{white-space:normal;max-width:74px;font-size:10px;line-height:1.1;text-align:center}
+dialog.xgi-editor:has(>.xg-ref.xr-small:not([hidden])){padding-bottom:50dvh}
