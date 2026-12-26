@@ -796,3 +796,5 @@ dialog.xgi-editor[style*="--xr-offset"]{margin-left:var(--xr-offset);margin-righ
 .xr-row>*:not(:first-child){text-align:center}.xr-row:first-of-type{font-size:11px;color:var(--x-muted)}.xr-row:last-child{font-weight:bold;font-size:17px;border:none}
 .steam-badge.xr-missing b{white-space:normal;max-width:74px;font-size:10px;line-height:1.1;text-align:center}
 dialog.xgi-editor:has(>.xg-ref.xr-small:not([hidden])){padding-bottom:50dvh}
+#added-note{margin:0 0 14px;padding:9px 12px;border-left:2px solid var(--x-muted);color:var(--x-muted);font-size:12px;line-height:1.5}
+#content .xgi-added{display:block;font-size:11px;font-weight:500;color:var(--x-muted);margin:3px 0;line-height:1.35;white-space:normal}
