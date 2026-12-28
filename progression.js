@@ -1,4 +1,4 @@
-/* XGAMEINDEX 3.0. Pure rules. Reuses the XP / rank / threshold engine from Forza Palata.
+/* XGAMEINDEX 3.1. Pure rules. Reuses the XP / rank / threshold engine from Forza Palata.
    The site provides its actual converters. No writes to any library records. */
 const XProgress = (() => {
   "use strict";
@@ -82,7 +82,7 @@ const XProgress = (() => {
 Легендарный задрот|Legendary Nerd
 Душнила высшей категории|Final Boss of Nitpicking`.split("\n");
   const RANKS = titles.map((t, i) => [
-    Math.round(800 * (i / 49) ** 1.8) * 10,
+    Math.round(1100 * (i / 49) ** 1.8) * 10,
     t,
     i + 1,
   ]);
@@ -524,7 +524,7 @@ indie;Не нужен мне ваш AAA|Triple Who?;25;Инди|Indie;pad;indie|
 choices;Бабочка взмахнула крылом|The Butterfly Effect;15;Значимые решения|Choices matter;🦋;choicesmatter|choicesandconsequences|значимыерешения
 horror;Ночник не нужен|Who Needs a Nightlight?;20;Ужасы|Horror;skull;.*horror|ужасы
 scifi;Сквозь червоточину|Through the Wormhole;25;Фантастика|Science fiction;🪐;scifi|sciencefiction|фантастика
-fantasy;Магия вне Хогвартса|Magic Outside Hogwarts;25;Фэнтези|Fantasy;🪄;.*fantasy|фэнтези
+fantasy;Здесь водятся драконы|Here Be Dragons;25;Фэнтези|Fantasy;dragon;.*fantasy|фэнтези
 detect;Элементарно, Ватсон|Elementary, Watson;25;Детектив|Detective;🔎;detective|mystery|crimeinvestigation|детектив
 thrill;Пульс зашкаливает|Heart Rate Warning;30;Триллер|Thriller;heart;thriller|триллер
 comedy;Смех за кадром|Laugh Track;30;Комедия|Comedy;🎭;comedy|комедия
