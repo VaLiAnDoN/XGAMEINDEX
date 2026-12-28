@@ -798,3 +798,11 @@ dialog.xgi-editor[style*="--xr-offset"]{margin-left:var(--xr-offset);margin-righ
 dialog.xgi-editor:has(>.xg-ref.xr-small:not([hidden])){padding-bottom:50dvh}
 #added-note{margin:0 0 14px;padding:9px 12px;border-left:2px solid var(--x-muted);color:var(--x-muted);font-size:12px;line-height:1.5}
 #content .xgi-added{display:block;font-size:11px;font-weight:500;color:var(--x-muted);margin:3px 0;line-height:1.35;white-space:normal}
+
+/* iOS WebKit: keep editable controls at the focus-safe size before focus. */
+@supports (-webkit-touch-callout: none) {
+  :is(input:not([type="range"],[type="checkbox"],[type="radio"],[type="hidden"],[type="file"],[type="button"],[type="submit"],[type="reset"],[type="color"],[type="image"]),textarea,select,[contenteditable]:not([contenteditable="false"])) {
+    font-size: max(16px, 1rem) !important;
+  }
+  #tools > select { min-width: 0; text-overflow: ellipsis; }
+}
