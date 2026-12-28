@@ -690,7 +690,6 @@ const XTrophies = (() => {
     model = view;
     data = d;
     local = fallback;
-    refreshPrivacy();
     syncError = false;
     knownEvents = new Set(view.feed.map((e) => e.id));
     if (previous && !fallback && read("alerts", true)) {
@@ -1309,13 +1308,54 @@ const XTrophies = (() => {
     update();
   }
 
-  function refreshPrivacy() {
-    const input=panel?.querySelector("[data-privacy]");
-    if(!input || input.dataset.saving)return;
-    const ready=!local && typeof me()?.feedPrivate==="boolean";
-    input.checked=me()?.feedPrivate===true;
-    input.disabled=!ready;
-    panel.querySelector("[data-privacy-message]").textContent=ready?"":!me()?t("Загрузка…","Loading…"):t("Настройка недоступна. Обновите данные профиля.","Setting unavailable. Refresh your profile.");
+  // Account privacy must remain available even when the shared timeline fails.
+  let privacyQueue = Promise.resolve();
+  function requestPrivacy(d, requested=null) {
+    const input=d.querySelector("[data-privacy]"), msg=d.querySelector("[data-privacy-message]");
+    const retry=d.querySelector("[data-privacy-retry]"), session=epoch;
+    const writing=requested!==null;
+    input.disabled=true;
+    input.indeterminate=!writing;
+    retry.hidden=true;
+    msg.textContent=writing?t("Сохраняем…","Saving…"):t("Проверяем настройку…","Checking setting…");
+    const run=async()=>{
+      if(session!==epoch)return;
+      try {
+        const {data:value,error}=await db.rpc("xgi_feed_privacy",{requested});
+        if(session!==epoch)return;
+        if(error)throw error;
+        if(typeof value!=="boolean" || (writing && value!==requested))throw Error("Unconfirmed");
+        input.indeterminate=false;
+        input.checked=value;
+        input.disabled=false;
+        const label=value?t("Активность скрыта","Activity hidden"):t("Активность видна","Activity visible");
+        msg.textContent=label;
+        if(writing && !msg.isConnected)toast(label);
+        const self=me();
+        if(self && self.feedPrivate!==value){
+          self.feedPrivate=value;
+          if(value && model){
+            ui.talk=null;
+            model.feed=model.feed.filter(e=>e.user!==self.id);
+            data.social=(data.social||[]).filter(x=>x.user!==self.id);
+            if(onPage())draw();
+          }
+          data.rev="";
+        }
+        if(writing || local || syncError)sync();
+      }catch(err){
+        if(session!==epoch)return;
+        input.indeterminate=true;
+        input.disabled=true;
+        retry.hidden=false;
+        const code=String(err?.code||"").slice(0,20);
+        msg.textContent=code==="PGRST202"?
+          t("Сервер пока не поддерживает настройку. Нужен SQL 3.2.5.","Server update required. Apply SQL 3.2.5."):
+          t("Статус не подтверждён. Проверьте подключение и повторите.","Status unconfirmed. Check your connection and retry.")+(code?" ("+code+")":"");
+        if(writing&&!msg.isConnected)toast(msg.textContent);
+      }
+    };
+    privacyQueue=privacyQueue.then(run,run);
   }
   function settings() {
     const boxes = [
@@ -1325,7 +1365,7 @@ const XTrophies = (() => {
     ];
     const d = dialog(`<h2>${t("Достижения и XP", "Achievements & XP")}</h2>
  <label class="xt-checkbox"><input type="checkbox" data-privacy disabled>${t("Скрыть мою активность в ленте","Hide my activity in the feed")}</label>
- <div data-privacy-message role="status" aria-live="polite"></div>
+ <div data-privacy-message role="status" aria-live="polite"></div><button type="button" hidden data-privacy-retry>${t("Повторить","Retry")}</button>
  <p>${t("Старые записи, комментарии и реакции скроются до отключения режима. Новые события за это время останутся скрытыми. Библиотека и профиль останутся видны.","Past posts, comments and reactions are hidden until you turn this off. Activity during this period stays hidden. Your library and profile remain visible.")}</p>
  ${boxes.map(([k, n, v]) => '<label class="xt-checkbox"><input type="checkbox" data-pref="' + k + '" ' + (read(k, v) ? "checked" : "") + ">" + n + "</label>").join("")}
  <p>${t("Уровни зависят от действующих наград. Через 5 минут после правки условия проверяются заново. Потеря награды снимает её с витрины и уменьшает XP.", "Levels depend on current awards. Conditions are checked 5 minutes after an edit. Losing an award removes it from your showcase and reduces XP.")}</p>
@@ -1333,19 +1373,11 @@ const XTrophies = (() => {
  <p>${t("Сравнения идут в десятых. Для разных игровых шкал переводим критерии в систему с коэффициентами. Если критериев не хватает, используем итоговую оценку. Сходство равно 100% минус средний разрыв по стобалльной шкале.", "We compare in tenths. Mixed game scales use the coefficient-based converter when all criteria are available, otherwise the final score. Similarity is 100% minus the mean gap out of 100.")}</p>
  <p>${t("Основные критерии — сюжет, геймплей, визуал и аудио. Максимум впечатления и эндгейма — S или корона, на десятибалльной шкале — 10.", "Core scores cover story, gameplay, visuals and audio. Max impression and endgame mean S or crown, or 10 on a ten-point scale.")}</p>
  `);
-    refreshPrivacy();
-    d.onchange = async (e) => {
+    d.querySelector("[data-privacy-retry]").onclick=()=>requestPrivacy(d);
+    requestPrivacy(d);
+    d.onchange = (e) => {
       if(e.target.matches("[data-privacy]")){
-        const input=e.target, hidden=input.checked, v=epoch, msg=d.querySelector("[data-privacy-message]");
-        input.dataset.saving="1";input.disabled=true;
-        msg.textContent=t("Сохраняем…","Saving…");
-        const result=await sync({op:"privacy",hidden});
-        if(v!==epoch)return;
-        delete input.dataset.saving;
-        refreshPrivacy();
-        const ok=result && me()?.feedPrivate===hidden;
-        const message=ok?(hidden?t("Активность скрыта","Activity hidden"):t("Активность видна","Activity visible")):t("Изменение не подтверждено. Повторите попытку.","Change not confirmed. Try again.");
-        if(msg.isConnected)msg.textContent=message;else toast(message);
+        requestPrivacy(d,e.target.checked);
         return;
       }
       const k = e.target.dataset.pref;
