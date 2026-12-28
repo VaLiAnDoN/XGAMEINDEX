@@ -355,7 +355,7 @@ ratingReady=true;if(!ratingChoice&&!games.length&&!cinema)queueMicrotask(()=>cho
    renderSectionNav(false);
  }
  render();fetchPeers().then(()=>{mountPeerTabs();if(page==='Сравнение')renderCross()}).catch(e=>{peerError=e.message;mountPeerTabs()});notice(games.length||films.length?'':storageText('Библиотека пуста — импортируй личный JSON','Library is empty — import your JSON backup'));}
-async function enter(session){window.xgiNav?.reset();window.XHub?.reset();ratingReady=false;libraryLoadSequence++;confirmedLibrary=null;games=[];films=[];revision=0;$('login').hidden=!!session;$('workspace').hidden=!session;isAdmin=false;groupFilter=null;page='Библиотека';reportUser=session?.user.id||'';const enteringOwner=reportUser,enteringEpoch=++peerSessionEpoch;catalogViews.clear();comparisonStates.clear();peerFetchPending=null;peerOwnName=String(session?.user.user_metadata?.username||'');crossMethod=localStorage.getItem('xgame-convert-method:'+reportUser);if(!['linear','percentile','criteria'].includes(crossMethod))crossMethod='linear';crossPeer=null;peerLibraries=[]; filmChosen=!!session?.user.user_metadata?.film_rating_system;filmChoice=session?.user.user_metadata?.film_rating_system||'simple'; siteLanguage=session?.user.user_metadata?.site_language||localStorage.getItem('xgame-language:'+reportUser)||'en'; ownView=null; peerActive=false;peerError='';document.body.classList.remove('peer-readonly');mountPeerTabs(); document.documentElement.lang=siteLanguage;cinema=false;ratingChoice=session?.user.user_metadata?.game_rating_system||null;maxMode=ratingChoice?['max','simple'].includes(ratingChoice):/^(максим|maxim|max)$/i.test(session?.user.user_metadata?.username||'');setSection(false);if(session){const {data}=await db.from('xgame_admins').select('user_id').eq('user_id',session.user.id).maybeSingle();if(enteringOwner!==reportUser||enteringEpoch!==peerSessionEpoch)return;isAdmin=!!data;}setSection(false);if(!session){games=[];films=[];revision=0;render();return;}try{await loadLibrary()}catch(e){notice('Ошибка базы: '+e.message)}}
+async function enter(session){for(const state of accountLists.values())state.refresh=null;window.xgiNav?.reset();window.XHub?.reset();ratingReady=false;libraryLoadSequence++;confirmedLibrary=null;games=[];films=[];revision=0;$('login').hidden=!!session;$('workspace').hidden=!session;isAdmin=false;groupFilter=null;page='Библиотека';reportUser=session?.user.id||'';const enteringOwner=reportUser,enteringEpoch=++peerSessionEpoch;catalogViews.clear();comparisonStates.clear();peerFetchPending=null;peerOwnName=String(session?.user.user_metadata?.username||'');crossMethod=localStorage.getItem('xgame-convert-method:'+reportUser);if(!['linear','percentile','criteria'].includes(crossMethod))crossMethod='linear';crossPeer=null;peerLibraries=[]; filmChosen=!!session?.user.user_metadata?.film_rating_system;filmChoice=session?.user.user_metadata?.film_rating_system||'simple'; siteLanguage=session?.user.user_metadata?.site_language||localStorage.getItem('xgame-language:'+reportUser)||'en'; ownView=null; peerActive=false;peerError='';document.body.classList.remove('peer-readonly');mountPeerTabs(); document.documentElement.lang=siteLanguage;cinema=false;ratingChoice=session?.user.user_metadata?.game_rating_system||null;maxMode=ratingChoice?['max','simple'].includes(ratingChoice):/^(максим|maxim|max)$/i.test(session?.user.user_metadata?.username||'');setSection(false);if(session){const {data}=await db.from('xgame_admins').select('user_id').eq('user_id',session.user.id).maybeSingle();if(enteringOwner!==reportUser||enteringEpoch!==peerSessionEpoch)return;isAdmin=!!data;}setSection(false);if(!session){games=[];films=[];revision=0;render();return;}try{await loadLibrary();if(reportUser===enteringOwner)for(const movie of [true,false]){const state=accountList(enteringOwner,movie);if(state.items.length||state.edits.length)syncList(enteringOwner,movie)}}catch(e){notice('Ошибка базы: '+e.message)}}
 $('loginform').onsubmit=async e=>{e.preventDefault();const code=$('password').value.trim();if(!/^\d{12}$/.test(code)){$('loginerror').textContent='Введи 12 цифр';return}const button=e.target.querySelector('button');button.disabled=true;$('loginerror').textContent='Вход…';try{const d=await adminCall({action:'login',code});const {data,error}=await db.auth.setSession({access_token:d.access_token,refresh_token:d.refresh_token});if(error)throw error;$('password').value='';$('loginerror').textContent='';await enter(data.session)}catch(e){$('loginerror').textContent=e.message}finally{button.disabled=false}};
 $('logout').onclick=async()=>{if(busy)return;await db.auth.signOut();await enter(null)};
 db.auth.getSession().then(({data})=>enter(data.session)).catch(e=>$('loginerror').textContent=e.message);
@@ -1490,8 +1490,69 @@ function discoveryKey(g){if(g.steam_id&&!g.rawg_id)return 'steam:'+g.steam_id;re
 function discoveryCandidate(x,type){const movie=type!=='game',name=x.title||x.name;if(!x||!Number.isSafeInteger(+(x.id??x.steam_id))||+(x.id??x.steam_id)<=0||!name||x.adult)return null;const img=p=>typeof p==='string'&&/^\/[\w.-]+$/.test(p)?'https://image.tmdb.org/t/p/w780'+p:'';return {kind:movie?'film':'game',type:movie?type:undefined,name:String(name),original_title:x.original_title,original_name:x.original_name,year:+String(x.release_date||x.first_air_date||x.released||'').slice(0,4)||0,tmdb_id:movie?+x.id:undefined,steam_id:movie?undefined:x.steam_id,rawg_id:movie||!x.id?undefined:+x.id,slug:x.slug,genre:movie?normalizeFilmGenres((x.genre_ids||[]).map(id=>(type==='tv'?discoveryTVGenres:discoveryMovieGenres)[id]).filter(Boolean).join(', ')):rawgGenres(x),features:movie?'':rawgFeatures(x),cover:movie?img(x.poster_path):discoverySafeUrl(x.background_image),backdrop:movie?img(x.backdrop_path):discoverySafeUrl(x.background_image),overview:String(x.overview||''),genreIds:movie?(x.genre_ids||[]).map(String):[],votes:Math.max(0,Number(movie?x.vote_count:x.ratings_count)||0),community:Math.max(0,Math.min(100,Number(movie?x.vote_average*10:x.rating*20)||0)),popularity:Math.max(0,Number(movie?x.vote_count:x.ratings_count||x.added)||0),platforms:(x.parent_platforms||[]).map(x=>+x.platform?.id).filter(Boolean)};}
 function discoveryKnown(g,list,movie){if(!movie&&g.steam_id&&list.some(a=>a.steam_id===g.steam_id))return true;const id=movie?'tmdb_id':'rawg_id';return list.some(a=>{if(movie&&(g.type==='tv')!==(a.type==='tv'))return false;if(g[id]&&a[id])return String(g[id])===String(a[id]);if(converterIdentity(g,a,movie))return true; // series with season-only library entries
  if(movie&&g.type==='tv'){const strip=v=>converterNorm(String(v||'').replace(/\s*(?:s(?:eason)?\s*\d+|\d+\s*сезон|сезон\s*\d+)\s*$/i,''));return [a.name,a.customTitle,a.english?.name].some(n=>strip(n)&&[g.name,g.original_name].some(m=>strip(m)===strip(n)));}return false;});}
-function discoveryPrefs(owner){try{const a=JSON.parse(localStorage.getItem('xgame-discovery-prefs:'+owner)||'{}');return {played:Array.isArray(a.played)?a.played:[],rejected:a.rejected||{},genres:a.genres&&typeof a.genres==='object'?a.genres:{},hidden:Array.isArray(a.hidden)?a.hidden:[],saved:Array.isArray(a.saved)?a.saved:[]}}catch{return {hidden:[],saved:[]}}}
-function discoveryWrite(owner,prefs){try{localStorage.setItem('xgame-discovery-prefs:'+owner,JSON.stringify(prefs));return true}catch{return false}}
+// Per-account movie and game saves. Local storage holds a cache and unconfirmed operations.
+const accountLists=new Map();
+const isGameSave=g=>!!g&&g.kind!=='film'&&/^(game|steam):[1-9][0-9]{0,14}$/.test(discoveryKey(g));
+const accountSave=g=>isMovieSave(g)||isGameSave(g);
+const savedId=(g,movie)=>movie?+g.tmdb_id:discoveryKey(g);
+const movieList=owner=>accountList(owner,true);
+const isMovieSave=g=>g?.kind==='film'&&g.type!=='tv'&&Number.isSafeInteger(+g.tmdb_id)&&+g.tmdb_id>0;
+function accountList(owner,movie){
+ const key=(movie?'xgi-bookmarks-v1:':'xgi-game-saves-v1:')+owner;
+ if(accountLists.has(key))return accountLists.get(key);
+ let cached;
+ try{cached=JSON.parse(localStorage.getItem(key))}catch{}
+ const state={owner,key,movie,items:cached?.items||readDiscoveryPrefs(owner).saved.filter(movie?isMovieSave:isGameSave),edits:cached?.edits||[],migrated:!!cached?.migrated,failed:false};
+ accountLists.set(key,state);return state;
+}
+function cacheList(s){
+ try{localStorage.setItem(s.key,JSON.stringify({items:s.items,edits:s.edits,migrated:s.migrated}))}catch{}
+}
+function mergeListPrefs(prefs,s){
+ prefs.saved=prefs.saved.filter(x=>!(s.movie?isMovieSave:isGameSave)(x)).concat(s.items);
+ return prefs;
+}
+function discoveryPrefs(owner){return mergeListPrefs(mergeListPrefs(readDiscoveryPrefs(owner),movieList(owner)),accountList(owner,false))}
+function changeBookmark(owner,g,card){
+ const movie=isMovieSave(g),s=accountList(owner,movie),id=savedId(g,movie);
+ s.items=s.items.filter(x=>savedId(x,movie)!==id);
+ if(card)s.items.push(card);
+ s.edits=s.edits.filter(x=>x.id!==id);
+ s.edits.push({id,card});
+ cacheList(s);
+ syncList(owner,movie);
+}
+async function syncList(owner,movie){
+ if(!owner||reportUser!==owner)return;
+ const s=accountList(owner,movie);
+ if(s.running){s.again=true;return}
+ const edits=s.edits.slice();
+ s.running=true;s.failed=false;s.refresh?.();
+ try{
+  const {data,error}=await db.rpc(movie?'xgi_movie_bookmarks':'xgi_game_bookmarks',{account:owner,legacy:s.migrated?[]:s.items,edits});
+  if(error||!Array.isArray(data)||!data.every(movie?isMovieSave:isGameSave))throw Error('Movie bookmarks unavailable');
+  s.edits=s.edits.filter(e=>!edits.includes(e));
+  const merged=new Map(data.map(x=>[savedId(x,movie),x]));
+  for(const {id,card} of s.edits)if(card)merged.set(id,card);else merged.delete(id);
+  s.items=[...merged.values()];s.migrated=true;
+  cacheList(s);
+ }catch{s.failed=true}
+ finally{
+  s.running=false;
+  if(s.again&&owner===reportUser){s.again=false;syncList(owner,movie)}
+  else s.refresh?.();
+ }
+}
+function refreshMovieList(){
+ if(!reportUser||document.hidden)return;
+ for(const movie of [true,false])if((cinema===movie&&!peerActive&&page==='AI Insights')||accountList(reportUser,movie).edits.length)syncList(reportUser,movie);
+}
+window.addEventListener('online',refreshMovieList);
+window.addEventListener('focus',refreshMovieList);
+document.addEventListener('visibilitychange',refreshMovieList);
+
+function readDiscoveryPrefs(owner){try{const a=JSON.parse(localStorage.getItem('xgame-discovery-prefs:'+owner)||'{}');return {played:Array.isArray(a.played)?a.played:[],rejected:a.rejected||{},genres:a.genres&&typeof a.genres==='object'?a.genres:{},hidden:Array.isArray(a.hidden)?a.hidden:[],saved:Array.isArray(a.saved)?a.saved:[]}}catch{return {hidden:[],saved:[]}}}
+function discoveryWrite(owner,prefs){try{const saved=prefs.saved.filter(x=>!accountSave(x)).concat(movieList(owner).items,accountList(owner,false).items);localStorage.setItem('xgame-discovery-prefs:'+owner,JSON.stringify({...prefs,saved}));return true}catch{return false}}
 function discoveryGenreOptions(type){if(type==='game')return Object.entries(discoveryRawGenres).filter(([k])=>k!=='Action-Adventure').map(([name,id])=>[id,name]);return Object.entries(type==='tv'?discoveryTVGenres:discoveryMovieGenres);}
 function discoveryQueries(model,filters,type,round){const movie=type!=='game',options=discoveryGenreOptions(type);const ranked=options.map(([id,n])=>{const names=movie?parts(normalizeFilmGenres(n)).map(filmGenreName):[genreCanonical(n),...(n==='Action'?['Action-Adventure']:[])];const entries=names.map(n=>model.tags.get('genre:'+n)).filter(Boolean);const count=entries.reduce((s,a)=>s+a.n,0),sum=entries.reduce((s,a)=>s+a.sum,0);return {id,n:count,d:(sum-count*model.mean)/(count+4)};}).filter(x=>x.n>=2).sort((a,b)=>b.d-a.d||b.n-a.n);const base={type,year:filters.year,platform:filters.platform,language:siteLanguage==='en'?'en-US':'ru-RU',page:round%5+1};if(filters.genre)return ['popular','top','recent'].map(mode=>({...base,genre:filters.genre,mode}));const choice=tasteLists(filters.prefs||{},type);
  const favored=[...choice.like.map(id=>({id})),...ranked.filter(x=>(movie||x.d>=0)&&!choice.exclude.includes(String(x.id))&&!choice.like.includes(String(x.id)))].slice(0,Math.max(5,choice.like.length));const first=choice.like.length?choice.like[round%choice.like.length]:favored.length?favored[round%favored.length].id:'';const second=favored.length>1?favored[(round+1)%favored.length].id:'';const seeds=movie?model.rows.filter(r=>(r.g.type==='tv')===(type==='tv')&&Number.isSafeInteger(+r.g.tmdb_id)&&+r.g.tmdb_id>0).sort((a,b)=>b.y-a.y).slice(0,10):[];const seed=seeds.length?+seeds[round%seeds.length].g.tmdb_id:0;return [...new Map([{...base,genre:first,mode:'popular'},{...base,genre:second,mode:'top'},{...base,genre:'',mode:'popular'},{...base,genre:'',mode:'recent',...(seed?{seed}: {})}].map(q=>[JSON.stringify(q),q])).values()];}
@@ -1754,7 +1815,12 @@ function renderInsights(){
   if(action==='restore'){prefs.rejected={};prefs.played=[]}
   if(action==='save'){delete prefs.rejected[key];prefs.hidden=prefs.hidden.filter(k=>k!==key);prefs.played=prefs.played.filter(k=>k!==key)}
  }
- if(action==='hide'){prefs.hidden=[...new Set([...prefs.hidden,key])].slice(-1000);prefs.saved=prefs.saved.filter(x=>discoveryKey(x)!==key)}else if(action==='restore')prefs.hidden=prefs.hidden.filter(k=>movie?k.startsWith('game:')||k.startsWith('steam:'):!k.startsWith('game:')&&!k.startsWith('steam:'));else if(action==='save'){if(g&&!prefs.saved.some(x=>discoveryKey(x)===key))analyticsRecordForecast(g,insightPredict(model,g,movie),list,movie,max,owner);if(prefs.saved.some(x=>discoveryKey(x)===key))prefs.saved=prefs.saved.filter(x=>discoveryKey(x)!==key);else prefs.saved=[...prefs.saved,g].slice(-200)}if(!discoveryWrite(owner,prefs))notice(t('Не удалось сохранить на устройстве','Could not save on this device'));draw()}
+ if(action==='hide'){prefs.hidden=[...new Set([...prefs.hidden,key])].slice(-1000);prefs.saved=prefs.saved.filter(x=>discoveryKey(x)!==key)}else if(action==='restore')prefs.hidden=prefs.hidden.filter(k=>movie?k.startsWith('game:')||k.startsWith('steam:'):!k.startsWith('game:')&&!k.startsWith('steam:'));else if(action==='save'){if(g&&!prefs.saved.some(x=>discoveryKey(x)===key))analyticsRecordForecast(g,insightPredict(model,g,movie),list,movie,max,owner);if(prefs.saved.some(x=>discoveryKey(x)===key))prefs.saved=prefs.saved.filter(x=>discoveryKey(x)!==key);else prefs.saved=[...prefs.saved.filter(accountSave),...[...prefs.saved.filter(x=>!accountSave(x)),g].slice(-200)]}
+ if(accountSave(g)&&(action==='save'||action==='hide'||action==='played')){
+   const keep=prefs.saved.some(x=>discoveryKey(x)===key);
+   changeBookmark(owner,g,keep?g:null);
+ }
+ if(!discoveryWrite(owner,prefs))notice(t('Не удалось сохранить на устройстве','Could not save on this device'));draw()}
  const rateButton='<button type="button" data-rate>'+t('Оценить','Rate')+'</button>';
  let opening=false;
  async function rate(g,button,dialog=null){
@@ -1803,7 +1869,7 @@ d.querySelector('[data-reason]').innerHTML=reasonMarkup(r)};
   const synopsis=d.querySelector('[data-synopsis]');synopsis.textContent='Loading synopsis…';
   loadEnglish(g,true).then(()=>{if(current())synopsis.textContent=filmOverview(g)||'English synopsis unavailable.'})
  }}
- function tile(r,local=false){const g=r.g,el=document.createElement('article');el.className='discover-card';const saved=prefs.saved.some(x=>discoveryKey(x)===r.key);el.innerHTML=`<button class="discover-art" data-detail aria-label="${esc(displayTitle(g))}">${g.cover?`<img loading="lazy" src="${esc(discoverySafeUrl(g.cover))}" alt="">`:'<span class="discover-placeholder">◇</span>'}${tmdbBadge(g)}<span class="discover-score" title="${t('Прогноз твоей оценки','Your predicted rating')}" style="--score-color:${color(r.p)}">${score(r.p)}${r.p?`<small>/${scale}</small>`:''}</span></button><div class="discover-card-body"><button class="discover-name" data-detail>${esc(displayTitle(g))}</button><p>${esc(g.year||'—')} · ${esc(genreText(g)||mediaLabel())}</p><small class="discover-reason">${reasonMarkup(r)}</small><div class="discover-card-actions">${rateButton}${local?'':`<button data-save aria-pressed="${saved}" title="${t('Сохранить на потом','Save for later')}">${saved?'✓':'+'} ${saved?t('В списке','Saved'):t('Хочу','Save')}</button><button data-hide title="${t('Не интересует','Not interested')}">⊘ ${t('Скрыть','Hide')}</button>`}</div></div>`;for(const b of el.querySelectorAll('[data-detail]'))b.onclick=()=>local?edit(g.id):detail(r,el.closest('[data-search-results]')!==null);el.querySelector('[data-rate]').onclick=e=>local?edit(g.id):rate(g,e.currentTarget);el.querySelector('[data-save]')?.addEventListener('click',()=>savePref(g,'save'));el.querySelector('[data-hide]')?.addEventListener('click',()=>savePref(g,'hide'));if(!movie&&!local){playButtons(el,g);el.dataset.pick=r.key}watchReviews(el,g);return el}
+ function tile(r,local=false){const g=r.g,el=document.createElement('article');el.className='discover-card';const saved=prefs.saved.some(x=>discoveryKey(x)===r.key);el.innerHTML=`<button class="discover-art" data-detail aria-label="${esc(displayTitle(g))}">${g.cover?`<img loading="lazy" src="${esc(discoverySafeUrl(g.cover))}" alt="">`:'<span class="discover-placeholder">◇</span>'}${tmdbBadge(g)}<span class="discover-score" title="${t('Прогноз твоей оценки','Your predicted rating')}" style="--score-color:${color(r.p)}">${score(r.p)}${r.p?`<small>/${scale}</small>`:''}</span></button><div class="discover-card-body"><button class="discover-name" data-detail>${esc(displayTitle(g))}</button><p>${esc(g.year||'—')} · ${esc(genreText(g)||mediaLabel())}</p><small class="discover-reason">${reasonMarkup(r)}</small><div class="discover-card-actions">${rateButton}${local?'':`<button data-save aria-pressed="${saved}" title="${t('Сохранить на потом','Save for later')}">${saved?'✓':'+'} ${saved?t('В списке','Saved'):t('Хочу','Save')}</button><button data-hide title="${t('Не интересует','Not interested')}">⊘ ${t('Скрыть','Hide')}</button>`}</div></div>`;for(const b of el.querySelectorAll('[data-detail]'))b.onclick=()=>local?edit(g.id):detail(r,el.closest('[data-search-results]')!==null);el.querySelector('[data-rate]').onclick=e=>local?edit(g.id):rate(g,e.currentTarget);el.querySelector('[data-save]')?.addEventListener('click',()=>savePref(g,'save'));el.querySelector('[data-hide]')?.addEventListener('click',()=>savePref(g,'hide'));if(movie&&!local)el.dataset.pick=discoveryKey(g);if(!movie&&!local){playButtons(el,g);el.dataset.pick=r.key}watchReviews(el,g);return el}
  function playButtons(el,g){
   const hide=el.querySelector('[data-hide]'),save=el.querySelector('[data-save]');
   hide.textContent=t('Неинтересно','Not interested');
@@ -1813,7 +1879,15 @@ d.querySelector('[data-reason]').innerHTML=reasonMarkup(r)};
   b.onclick=()=>savePref(g,'played');hide.after(b)
  }
  function section(parent,title,subtitle,rows,local=false){if(!rows.length)return;const el=document.createElement('section');el.className='discover-shelf';el.innerHTML=`<div class="discover-shelf-head"><div><h3>${title}</h3><p>${subtitle}</p></div><span>${rows.length}</span></div><div class="discover-row"></div>`;const grid=el.querySelector('.discover-row');grid.append(...rows.map(r=>tile(r,local||r.fromLibrary)));parent.append(el)}
- let lastRows=[];function draw(){if(!active())return;const rows=lastRows=discoveryRank(model,st.items,movie,list,prefs,st),used=new Set();feed.replaceChildren();const pool=rows.some(x=>x.reliable)?rows.filter(x=>x.reliable):rows,best=movie?pool[0]:pool.find(r=>r.p?.score>=75&&r.p.confidence!=='low')||pool.find(r=>!r.p||r.p.score>=60)||pool[0];if(best){used.add(best.key);const g=best.g,hero=document.createElement('article');hero.className='discover-hero';hero.innerHTML=`${tmdbBadge(g)}${g.backdrop||g.cover?`<img class="discover-hero-img" src="${esc(discoverySafeUrl(g.backdrop||g.cover))}" alt="">`:''}<div class="discover-hero-content"><span class="discover-kicker">${best.p&&(movie||best.p.score>=75&&best.p.confidence!=='low')?t('ГЛАВНАЯ РЕКОМЕНДАЦИЯ','TOP PICK'):t('ИЗ КАТАЛОГА','FROM THE CATALOG')}</span><h2>${esc(displayTitle(g))}</h2><p>${esc(g.year||'—')} · ${esc(genreText(g)||mediaLabel())}</p><div class="discover-hero-rating"><strong style="color:${color(best.p)}">${score(best.p)}</strong><div>${best.p?t('Прогноз твоей оценки','Your predicted rating'):t('Нет прогноза','No prediction')}<small>${best.p?'/ '+scale+' · '+best.p.neighbors.length+' '+t('похожих оценок','similar ratings'):''}</small></div></div><p class="discover-hero-reason">${reasonMarkup(best)}</p><div class="discover-hero-buttons">${rateButton}<button data-detail>${t('Подробнее','Details')}</button><button data-save>${prefs.saved.some(x=>discoveryKey(x)===best.key)?'✓ '+t('В списке','Saved'):'+ '+t('Хочу','Save')}</button><button data-hide>${t('Не интересует','Not interested')}</button></div></div>`;hero.querySelector('[data-rate]').onclick=e=>rate(g,e.currentTarget);hero.querySelector('[data-detail]').onclick=()=>detail(best);hero.querySelector('[data-save]').onclick=()=>savePref(g,'save');hero.querySelector('[data-hide]').onclick=()=>savePref(g,'hide');if(!movie){playButtons(hero,g);hero.dataset.pick=best.key}feed.append(hero);watchReviews(hero,g);
+ let lastRows=[];function draw(){if(!active())return;
+ {
+  const savedKeys=new Set(prefs.saved.map(discoveryKey));
+  for(const card of root.querySelectorAll('[data-search-results] [data-pick]')){
+   const btn=card.querySelector('[data-save]'),yes=savedKeys.has(card.dataset.pick);
+   if(btn){btn.setAttribute('aria-pressed',String(yes));btn.textContent=!movie?(yes?t('Убрать','Unsave'):t('Интересно','Interested')):yes?'✓ '+t('В списке','Saved'):'+ '+t('Хочу','Save')}
+  }
+ }
+ const rows=lastRows=discoveryRank(model,st.items,movie,list,prefs,st),used=new Set();feed.replaceChildren();const pool=rows.some(x=>x.reliable)?rows.filter(x=>x.reliable):rows,best=movie?pool[0]:pool.find(r=>r.p?.score>=75&&r.p.confidence!=='low')||pool.find(r=>!r.p||r.p.score>=60)||pool[0];if(best){used.add(best.key);const g=best.g,hero=document.createElement('article');hero.className='discover-hero';hero.innerHTML=`${tmdbBadge(g)}${g.backdrop||g.cover?`<img class="discover-hero-img" src="${esc(discoverySafeUrl(g.backdrop||g.cover))}" alt="">`:''}<div class="discover-hero-content"><span class="discover-kicker">${best.p&&(movie||best.p.score>=75&&best.p.confidence!=='low')?t('ГЛАВНАЯ РЕКОМЕНДАЦИЯ','TOP PICK'):t('ИЗ КАТАЛОГА','FROM THE CATALOG')}</span><h2>${esc(displayTitle(g))}</h2><p>${esc(g.year||'—')} · ${esc(genreText(g)||mediaLabel())}</p><div class="discover-hero-rating"><strong style="color:${color(best.p)}">${score(best.p)}</strong><div>${best.p?t('Прогноз твоей оценки','Your predicted rating'):t('Нет прогноза','No prediction')}<small>${best.p?'/ '+scale+' · '+best.p.neighbors.length+' '+t('похожих оценок','similar ratings'):''}</small></div></div><p class="discover-hero-reason">${reasonMarkup(best)}</p><div class="discover-hero-buttons">${rateButton}<button data-detail>${t('Подробнее','Details')}</button><button data-save>${prefs.saved.some(x=>discoveryKey(x)===best.key)?'✓ '+t('В списке','Saved'):'+ '+t('Хочу','Save')}</button><button data-hide>${t('Не интересует','Not interested')}</button></div></div>`;hero.querySelector('[data-rate]').onclick=e=>rate(g,e.currentTarget);hero.querySelector('[data-detail]').onclick=()=>detail(best);hero.querySelector('[data-save]').onclick=()=>savePref(g,'save');hero.querySelector('[data-hide]').onclick=()=>savePref(g,'hide');if(!movie){playButtons(hero,g);hero.dataset.pick=best.key}feed.append(hero);watchReviews(hero,g);
  if(!movie){
   const strong=pool.filter(r=>r.p&&r.p.confidence!=='low');
   const shelf=(ru,en,sub,eng,items,n=8)=>section(feed,t(ru,en),t(sub,eng),discoveryDiverse(items,n,used));
@@ -1837,6 +1911,24 @@ d.querySelector('[data-reason]').innerHTML=reasonMarkup(r)};
  $r('[data-refresh]').onclick=()=>{if(!movie)st.previous=new Set([...feed.querySelectorAll('[data-pick]')].map(el=>el.dataset.pick));st.round++;load()};$r('[data-apply]').onclick=()=>{st.genre=$r('[data-genre]').value;st.year=+$r('[data-year]').value;st.platform=movie?0:+$r('[data-platform]').value;st.previous=null;st.round=0;st.items=[];st.loaded=false;load()};for(const b of root.querySelectorAll('[data-type]'))b.onclick=()=>{if(st.type===b.dataset.type)return;st.type=b.dataset.type;st.genre='';st.items=[];st.loaded=false;st.round=0;st.error='';syncFilters();editGenres();draw();load()};
  const search=$r('[data-search]'),searchOut=$r('[data-search-results]');search.onclick=async()=>{const q=$r('[data-query]').value.trim();if(q.length<2)return;search.disabled=true;searchOut.textContent=t('Поиск…','Searching…');try{const d=movie?await tmdb({action:'search',query:q,language:siteLanguage==='en'?'en-US':'ru-RU'}):await findGames(q);if(!active())return;const items=(Array.isArray(d)?d:d.results||[]).filter(x=>!movie||['movie','tv'].includes(x.media_type)).slice(0,12).map(x=>discoveryCandidate(x,movie?x.media_type:'game')).filter(Boolean);searchOut.replaceChildren();const grid=document.createElement('div');grid.className='discover-row';const renderResults=()=>{grid.replaceChildren();for(const g of items){const existing=list.find(x=>discoveryKnown(g,[x],movie)),p=insightPredict(existing?insightModel(list,movie,max,existing):model,g,movie);grid.append(tile({g,p,key:discoveryKey(g)}))}};renderResults();searchOut.append(grid);loadProfiles(items.slice(0,6),movie,()=>active()&&grid.isConnected,renderResults);if(!items.length)searchOut.textContent=t('Ничего не найдено','No results')}catch{if(active())searchOut.textContent=t('Ошибка поиска','Search failed')}finally{search.disabled=false}};$r('[data-query]').onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();if(!search.disabled)search.click()}};
  const ranked=[...model.tags].filter(([,a])=>a.n>=2).map(([k,a])=>({k,n:a.n,avg:a.sum/a.n,delta:(a.sum-model.mean*a.n)/(a.n+4)})).sort((a,b)=>b.delta-a.delta);$r('[data-profile]').textContent=model.rows.length+' '+t('оценённых произведений · средняя оценка: ','rated titles · average: ')+(model.rows.length?insightDisplay(model.mean,movie,max):'—');const tags=$r('[data-preference-tags]');tags.innerHTML=ranked.filter(a=>a.delta>0).slice(0,8).map(a=>`<span>${esc(discoveryLabel(a.k.slice(a.k.indexOf(':')+1)))}</span>`).join('');const ai=$r('[data-ai-profile]');ai.disabled=model.rows.length<5;ai.onclick=async()=>{ai.disabled=true;const out=$r('[data-profile-result]');out.textContent='…';try{const {data,error}=await db.functions.invoke('ai-proxy',{body:{action:'taste',media:movie?'cinema':'game',language:siteLanguage,count:model.rows.length,mean:model.mean,preferences:ranked.filter(a=>a.delta>0).slice(0,12),dislikes:ranked.filter(a=>a.delta<0).reverse().slice(0,8)}});if(error||!data?.text)throw Error();if(active())out.textContent=data.text}catch{if(active())out.textContent=t('ИИ недоступен или исчерпан лимит','AI unavailable or quota reached')}finally{ai.disabled=false}};
+ {
+   const state=accountList(owner,movie),info=document.createElement('div');
+   info.setAttribute('role','status');
+   status.after(info);
+   state.refresh=()=>{
+     if(!active()){state.refresh=null;return}
+     info.replaceChildren();info.hidden=!state.failed;
+     if(state.failed){
+       info.textContent=!movie?(state.edits.length?t('Изменения списка игр ещё не сохранены в аккаунте. ','Game list changes have not synced yet. '):t('Не удалось загрузить сохранённые игры. ','Could not load saved games. ')):state.edits.length?t('Изменения списка фильмов ещё не сохранены в аккаунте. ','Movie list changes have not synced yet. '):t('Не удалось загрузить сохранённые фильмы из аккаунта. ','Could not load saved movies. ');
+       const retry=document.createElement('button');retry.textContent=t('Повторить','Retry');retry.onclick=()=>syncList(owner,movie);info.append(retry);
+     }
+     if(state.running)return;
+     const before=prefs.saved.filter(movie?isMovieSave:isGameSave);
+     mergeListPrefs(prefs,state);
+     if(before.length!==state.items.length||before.some((x,i)=>discoveryKey(x)!==discoveryKey(state.items[i])))draw();
+   };
+   syncList(owner,movie);
+ }
  draw();if(st.loaded&&st.items.length&&!st.error){status.textContent=t('Персональная подборка · обнови, чтобы найти новые произведения','Personal selection · refresh for more titles')}else load();
 }
 
