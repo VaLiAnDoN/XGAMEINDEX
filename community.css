@@ -1806,3 +1806,21 @@ main > header:has(#xt-notices) .page-title {
     top: calc(100% + 12px);
   }
 }
+
+dialog[data-rating-choice]{width:min(960px,96vw);max-width:96vw}
+#xgi-options{display:grid;gap:12px;max-width:1050px;margin:auto;grid-template-columns:minmax(0,1fr)}
+#xgi-options>details{background:var(--panel,#161c24);border:1px solid #303944;border-radius:15px;min-width:0}
+#xgi-options>details>summary{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:18px 22px;cursor:pointer;font-size:17px;font-weight:700}
+#xgi-options summary small{display:block;font-size:13px;font-weight:400;color:#a1afbd;margin-top:5px}
+#xgi-options>details>summary::after{content:'＋';color:#a9e589}
+#xgi-options>details[open]>summary::after{content:'−'}
+#xgi-options .opt-body{display:grid;gap:12px;grid-template-columns:minmax(0,1fr);padding:0 16px 16px;overflow-wrap:anywhere}
+#xgi-options .stat{min-width:0;margin:0;max-width:100%;box-sizing:border-box}
+#xgi-options .opt-body>button{justify-self:start}
+#xgi-options form.stat{display:flex;align-items:end;flex-wrap:wrap;gap:10px}
+#xgi-options form.stat label{flex:1;min-width:min(200px,100%);display:grid;gap:8px}
+#xgi-options button,#xgi-options select,#xgi-options input{max-width:100%;min-width:0;white-space:normal}
+#xgi-options [role=status]:empty{display:none}
+#xgi-options #rating-switch p:nth-of-type(2){color:#ffc386}
+@media(max-width:630px){#xgi-options .opt-body{padding:0 8px 10px}#xgi-options>details>summary{padding:15px}dialog[data-rating-choice] .rating-options{grid-template-columns:minmax(0,1fr)}}
+#xgi-options #mobile-transfer{display:block}

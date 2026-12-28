@@ -900,7 +900,7 @@ window.XHub = (() => {
      btn("tab", v, ui.tab === k ? "xt-on" : "", 'data-id="' + k + '"'),
    )
    .join("")}</div>
- ${own && !peerActive ? btn("studios", "✦ " + t("Киностудии с ИИ", "AI movie studios"), "xt-ai") : ""}</div>
+ </div>
  ${ui.tab === "catalog" ? catalog(u) : levels(u)}`;
   }
   function levels(u) {
@@ -1130,7 +1130,7 @@ window.XHub = (() => {
  <div class="xt-matrix">${P.RARITIES.map((k, i) => '<span class="xt-' + k + '">' + L(P.rarities[i]) + " · " + P.XP[k] + " XP</span>").join("")}</div>
  <p>${t("Сравнения идут в десятых. Для разных игровых шкал переводим критерии в систему с коэффициентами. Если критериев не хватает, используем итоговую оценку. Сходство равно 100% минус средний разрыв по стобалльной шкале.", "We compare in tenths. Mixed game scales use the coefficient-based converter when all criteria are available, otherwise the final score. Similarity is 100% minus the mean gap out of 100.")}</p>
  <p>${t("Основные критерии — сюжет, геймплей, визуал и аудио. Максимум впечатления и эндгейма — S или корона, на десятибалльной шкале — 10.", "Core scores cover story, gameplay, visuals and audio. Max impression and endgame mean S or crown, or 10 on a ten-point scale.")}</p>
- ${!peerActive ? btn("studios", "✦ " + t("Киностудии с ИИ", "AI movie studios"), "xt-ai") : ""}`);
+ `);
     d.onchange = (e) => {
       const k = e.target.dataset.pref;
       if (!k) return;
@@ -1478,6 +1478,7 @@ window.XHub = (() => {
       : e.target.value;
     ui.limit = 36;
     draw();
+    window.xgiNav?.visit(k==="person");
   }
   async function updateStyle(p) {
     const ok = await sync({ op: "profile", ...style(mine()), ...p });
@@ -1602,6 +1603,7 @@ window.XHub = (() => {
       case "tab":
         ui.tab = id;
         draw();
+        window.xgiNav?.visit();
         return;
       case "more":
         ui.limit += 36;
@@ -1689,5 +1691,7 @@ window.XHub = (() => {
     if (confirmedLibrary && !data) saved();
   };
   boot();
-  return { saved, peers, route, reset, decorateTab, mark };
+  function navigation(){return onPage()?{...ui}:null}
+  function restoreNavigation(state){ui={...state}}
+  return { studios, settings, saved, peers, route, reset, decorateTab, mark, navigation, restoreNavigation };
 })();
