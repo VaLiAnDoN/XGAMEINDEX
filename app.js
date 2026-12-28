@@ -2839,7 +2839,7 @@ function organizeSettings(){
  for(const id of ['rating-switch','film-rating-switch'])if($(id))scales.append($(id));
  const alerts=section(t('Достижения и уведомления','Achievements and notifications'),t('Звук, эффекты и XP','Sound, effects and XP'));
  function action(parent,label,fn){const b=document.createElement('button');b.textContent=label;b.dataset.localizedLabel='';b.onclick=fn;parent.append(b)}
- action(alerts,t('Настроить уведомления и эффекты','Notifications and effects'),()=>window.XHub.settings());
+ action(alerts,t('Приватность, уведомления и эффекты','Privacy, notifications and effects'),()=>window.XHub.settings());
  const ai=section(t('ИИ и метаданные','AI and metadata'),cinema?t('Киностудии, жанры и темы','Film studios, genres and themes'):t('Киностудии и классификация игр','Film studios and game classification'));
  action(ai,t('✦ Киностудии с ИИ','✦ AI movie studios'),()=>window.XHub.studios());
  for(const id of ['ai-manager','ai-classification'])if($(id))ai.append($(id));

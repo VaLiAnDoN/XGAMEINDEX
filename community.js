@@ -679,10 +679,18 @@ const XTrophies = (() => {
       const {pins,title,frame,banner,emblem} = self;
       store("profile", {pins,title,frame,banner,emblem});
     }
+    const privateIds = new Set(d.people.filter(p=>p.feedPrivate).map(p=>p.id));
+    if (privateIds.has(ui.author)) ui.author=0;
+    if (privateIds.size) {
+      d.social=(d.social||[]).filter(x=>!privateIds.has(x.user) && !privateIds.has(Number(x.event.split(":")[1])));
+      view={...view,feed:view.feed.filter(e=>!privateIds.has(e.user))};
+    }
+    if (self.feedPrivate) ui.talk=null;
     const previous = knownEvents;
     model = view;
     data = d;
     local = fallback;
+    refreshPrivacy();
     syncError = false;
     knownEvents = new Set(view.feed.map((e) => e.id));
     if (previous && !fallback && read("alerts", true)) {
@@ -1301,6 +1309,14 @@ const XTrophies = (() => {
     update();
   }
 
+  function refreshPrivacy() {
+    const input=panel?.querySelector("[data-privacy]");
+    if(!input || input.dataset.saving)return;
+    const ready=!local && typeof me()?.feedPrivate==="boolean";
+    input.checked=me()?.feedPrivate===true;
+    input.disabled=!ready;
+    panel.querySelector("[data-privacy-message]").textContent=ready?"":!me()?t("Загрузка…","Loading…"):t("Настройка недоступна. Обновите данные профиля.","Setting unavailable. Refresh your profile.");
+  }
   function settings() {
     const boxes = [
       ["alerts", t("Уведомления о достижениях", "Unlock notifications"), true],
@@ -1308,13 +1324,30 @@ const XTrophies = (() => {
       ["motion", t("Эффекты значков и рамок", "Badge and frame effects"), true],
     ];
     const d = dialog(`<h2>${t("Достижения и XP", "Achievements & XP")}</h2>
+ <label class="xt-checkbox"><input type="checkbox" data-privacy disabled>${t("Скрыть мою активность в ленте","Hide my activity in the feed")}</label>
+ <div data-privacy-message role="status" aria-live="polite"></div>
+ <p>${t("Старые записи, комментарии и реакции скроются до отключения режима. Новые события за это время останутся скрытыми. Библиотека и профиль останутся видны.","Past posts, comments and reactions are hidden until you turn this off. Activity during this period stays hidden. Your library and profile remain visible.")}</p>
  ${boxes.map(([k, n, v]) => '<label class="xt-checkbox"><input type="checkbox" data-pref="' + k + '" ' + (read(k, v) ? "checked" : "") + ">" + n + "</label>").join("")}
  <p>${t("Уровни зависят от действующих наград. Через 5 минут после правки условия проверяются заново. Потеря награды снимает её с витрины и уменьшает XP.", "Levels depend on current awards. Conditions are checked 5 minutes after an edit. Losing an award removes it from your showcase and reduces XP.")}</p>
  <div class="xt-matrix">${P.RARITIES.map((k, i) => '<span class="xt-' + k + '">' + L(P.rarities[i]) + " · " + P.XP[k] + " XP</span>").join("")}</div>
  <p>${t("Сравнения идут в десятых. Для разных игровых шкал переводим критерии в систему с коэффициентами. Если критериев не хватает, используем итоговую оценку. Сходство равно 100% минус средний разрыв по стобалльной шкале.", "We compare in tenths. Mixed game scales use the coefficient-based converter when all criteria are available, otherwise the final score. Similarity is 100% minus the mean gap out of 100.")}</p>
  <p>${t("Основные критерии — сюжет, геймплей, визуал и аудио. Максимум впечатления и эндгейма — S или корона, на десятибалльной шкале — 10.", "Core scores cover story, gameplay, visuals and audio. Max impression and endgame mean S or crown, or 10 on a ten-point scale.")}</p>
  `);
-    d.onchange = (e) => {
+    refreshPrivacy();
+    d.onchange = async (e) => {
+      if(e.target.matches("[data-privacy]")){
+        const input=e.target, hidden=input.checked, v=epoch, msg=d.querySelector("[data-privacy-message]");
+        input.dataset.saving="1";input.disabled=true;
+        msg.textContent=t("Сохраняем…","Saving…");
+        const result=await sync({op:"privacy",hidden});
+        if(v!==epoch)return;
+        delete input.dataset.saving;
+        refreshPrivacy();
+        const ok=result && me()?.feedPrivate===hidden;
+        const message=ok?(hidden?t("Активность скрыта","Activity hidden"):t("Активность видна","Activity visible")):t("Изменение не подтверждено. Повторите попытку.","Change not confirmed. Try again.");
+        if(msg.isConnected)msg.textContent=message;else toast(message);
+        return;
+      }
       const k = e.target.dataset.pref;
       if (!k) return;
       store(k, e.target.checked);
@@ -1360,7 +1393,7 @@ const XTrophies = (() => {
         (!ui.type || e.what === ui.type || e.kinds?.includes(ui.type)),
     );
     return `<div class="xt-row xt-toolbar"><div class="xt-row">
- <select data-control="author" aria-label="${t("Автор", "Author")}">${option(0, t("Все участники", "Everyone"), ui.author)}${data.people.map((p) => option(p.id, p.name, ui.author)).join("")}</select>
+ <select data-control="author" aria-label="${t("Автор", "Author")}">${option(0, t("Все участники", "Everyone"), ui.author)}${data.people.filter(p=>!p.feedPrivate).map((p) => option(p.id, p.name, ui.author)).join("")}</select>
  <select data-control="type" aria-label="${t("Событие", "Event")}">${option("", t("Все события", "All activity"), ui.type)}${Object.entries(
    actions(),
  )
@@ -1370,7 +1403,7 @@ const XTrophies = (() => {
  <div class="xt-feed-layout"><div class="xt-posts">${rows.length ? rows.slice(0, ui.limit).map(post).join("") : '<div class="xt-empty">' + T.icon("feed") + "<h3>" + t("Пока нет событий", "No activity yet") + "</h3>" + t("Новые оценки, просмотры и награды появятся здесь после подтверждения. Старые библиотеки уже учтены в профиле.", "New ratings, watches and awards will appear after confirmation. Existing libraries already count towards your profile.") + "</div>"}
  ${rows.length > ui.limit ? btn("more", t("Показать ещё", "Show more"), "xt-more") : ""}</div>
  <div class="xt-board"><div class="xt-label">${t("Участники", "Members")}</div>${[
-   ...model.result,
+   ...model.result.filter(u=>!who(u.id)?.feedPrivate),
  ]
    .sort((a, b) => b.xp - a.xp)
    .map((u) =>
@@ -1452,7 +1485,7 @@ const XTrophies = (() => {
         'data-id="' + u.id + '"',
       );
     return `<article class="xt-post ${fresh ? "xt-fresh" : ""}" data-event="${H(e.id)}"><div class="xt-row">${btn("profile", avatar(u) + "<strong>" + H(u.name) + "</strong>", "xt-who", 'data-id="' + u.id + '"')}<time>${when(e.ts)}</time></div>${body}
- <div class="xt-row xt-social"><div>${reactions
+ <div class="xt-row xt-social"><div>${(me().feedPrivate?[]:reactions)
    .map((v, i) => {
      const group = entries.filter((x) => x.emoji === v);
      return btn(
@@ -1468,9 +1501,9 @@ const XTrophies = (() => {
    })
    .join(
      "",
-   )}</div>${btn("talk", t("Ответить", "Reply") + pill(notes.length), "xt-link")}</div>
+   )}</div>${me().feedPrivate&&!notes.length?"":btn("talk", (me().feedPrivate?t("Комментарии","Comments"):t("Ответить","Reply")) + pill(notes.length), "xt-link")}</div>
  ${notes.length || ui.talk === e.id ? '<div class="xt-notes">' + (ui.talk === e.id ? notes : notes.slice(-2)).map((x) => "<div><b>" + mark(who(x.user)?.name || "", x.user === me().id) + H(who(x.user)?.name) + "</b> " + H(x.body) + (x.user === me().id ? btn("delete", "×", "xt-link", 'data-id="' + x.id + '" aria-label="' + t("Удалить", "Delete") + '"') : "") + "</div>").join("") + "</div>" : ""}
- ${ui.talk === e.id ? '<div class="xt-row"><input id="xt-comment" autocomplete="off" maxlength="500" placeholder="' + t("Комментарий…", "Comment…") + '">' + btn("send", t("Отправить", "Send"), "xt-primary") + "</div>" : ""}</article>`;
+ ${!me().feedPrivate && ui.talk === e.id ? '<div class="xt-row"><input id="xt-comment" autocomplete="off" maxlength="500" placeholder="' + t("Комментарий…", "Comment…") + '">' + btn("send", t("Отправить", "Send"), "xt-primary") + "</div>" : ""}</article>`;
   }
   function media(e) {
     const g = e.g,

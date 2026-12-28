@@ -1529,8 +1529,9 @@ lions;20;Lionsgate;Врата Голливуда|Gates of Hollywood;🦁;lions ?
     const events = new Map();
     for (const batch of batches) {
       const first = batch[0],
-        quiet = batch.length > 5 || first.quiet;
+        quiet = batch.length > 5 || first.quiet || by.get(first.user).feedPrivate;
       const push = (user, what, key, extra = {}, h = first) => {
+        if (by.get(user)?.feedPrivate) return;
         const id = h.id + ":" + user + ":" + key;
         events.set(user + ":" + key, { id, user, what, ts: h.ts, ...extra });
       };
