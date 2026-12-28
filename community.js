@@ -1,4 +1,4 @@
-/* XGAMEINDEX 3.0 — account, achievements, community feed. */
+/* XGAMEINDEX 3.1 — account, achievements, community feed. */
 window.XHub = (() => {
   "use strict";
   const P = XProgress,
@@ -103,11 +103,287 @@ window.XHub = (() => {
           "Unlock to reveal the condition.",
         )
       : L(a.d);
+
+  // A shared, finite catalogue. No user-supplied markup or asset URLs.
+  const banners = [
+    ["off", "Без баннера|No banner"],
+    ["index", "XGAMEINDEX|XGAMEINDEX"],
+    ["terrain", "Рельеф|Contour"],
+    ["pad", "На паузе|On Pause", "games1"],
+    ["film", "Киноплёнка|Film Strip", "movies1"],
+    ["audio", "Эквалайзер|Equalizer", "corea5"],
+    ["orbit", "Орбиты|Orbits", "wave"],
+    ["west", "Red Dead Redemption|Red Dead Redemption", "rdr", 0],
+    ["green", "The Last of Us|The Last of Us", "tlou", 1],
+    ["vice", "Grand Theft Auto|Grand Theft Auto", "gta", 2],
+    ["castle", "Драконий перевал|Dragon Pass", "fantasy", 3],
+    ["road", "Forza Horizon|Forza Horizon", "fh", 4],
+    ["lunar", "За горизонтом|Beyond the Horizon", "scifi", 5],
+    ["north", "Северное сияние|Northern Lights", 5, 6],
+    ["premiere", "Премьера|Premiere", 10, 7],
+    ["ronin", "Путь ронина|Way of the Ronin", 20, 8],
+    ["metropolis", "Город будущего|Future City", 30, 9],
+    ["ocean", "На всех парусах|Full Sail", 40, 10],
+    ["eclipse", "Золотое затмение|Golden Eclipse", 50, 11],
+  ];
+  const emblems = [
+    ["initial", "Буква имени|Initial"],
+    ["index", "XGI|XGI"],
+    ["pad", "Геймпад|Controller"],
+    ["film", "Хлопушка|Clapperboard"],
+    ["cat", "Кот|Cat"],
+    ["bot", "Робот|Robot"],
+    ["ghost", "Призрак|Ghost"],
+    ["star", "Звезда|Star", "top1"],
+    ["heart", "Сердце|Heart", "love"],
+    ["music", "Музыка|Music", "corea5"],
+    ["wheel", "Руль|Steering wheel", "speed"],
+    ["ball", "Футбольный мяч|Football", "fifa"],
+    ["hat", "Ковбой|Cowboy", "rdr"],
+    ["mushroom", "Споры|Spores", "tlou"],
+    ["palm", "Пальма|Palm", "gta"],
+    ["dragon", "Дракон|Dragon", "fantasy"],
+    ["planet", "Планета|Planet", "scifi"],
+    ["moon", "Луна|Moon", 5],
+    ["ticket", "Билет|Ticket", 10],
+    ["chess", "Конь|Knight", 20],
+    ["diamond", "Кристалл|Crystal", 30],
+    ["ship", "Корабль|Ship", 40],
+    ["crown", "Корона|Crown", 50],
+  ];
+  const unlocked = (u, row) => {
+    if (!row) return false;
+    const gate = row[2];
+    if (!gate) return true;
+    if (typeof gate === "number") return u.rank[2] >= gate;
+    const award = u.awards.get(gate);
+    // Playing one part unlocks its backdrop. Full-series badges grant the emblems.
+    return (
+      !!award &&
+      (award.earned || (row[3] != null && award.a.cat === 7 && award.v > 0))
+    );
+  };
+  const allowed = (list, k, u, otherwise) =>
+    unlocked(
+      u,
+      list.find((row) => row[0] === k),
+    )
+      ? k
+      : otherwise;
+  function cosmeticHint(row) {
+    const gate = row[2];
+    if (!gate) return "";
+    if (typeof gate === "number") return t("Уровень ", "Level ") + gate;
+    const a = P.byId.get(gate);
+    if (row[3] != null && a?.cat === 7)
+      return t("Оценить одну игру серии", "Rate a game in this series");
+    return name(a);
+  }
+  const repeatShape = (n, f) =>
+    Array.from({ length: n }, (_, i) => f(i)).join("");
+  function pattern(k) {
+    const ox = 397,
+      oy = 50;
+    const orbit =
+      k === "orbit" &&
+      repeatShape(
+        6,
+        (i) =>
+          `<ellipse cx="${ox}" cy="50" rx="${80 + i * 12}" ry="${22 + 4 * i}" transform="rotate(${-18 + i * 3} ${ox} 50)" opacity="${0.85 - i * 0.11}"/>`,
+      );
+    const base = `<path d="M0 20H600M0 80H600M340 0V100M458 0V100" opacity=".15"/>
+      <path d="M336 20h8m-4-4v8m114 56h8m-4-4v8" stroke-width="1.5" opacity=".85"/>`;
+    if (k === "index")
+      return (
+        base +
+        repeatShape(
+          16,
+          (i) =>
+            `<path d="M${160 + i * 17} 105l88-110M${450 + i * 17} -5l-88 110" opacity="${i % 5 === 0 ? 0.27 : 0.08}"/>`,
+        ) +
+        '<path d="M359 14h24l54 72h-24ZM359 86l24-32 13 16-12 16ZM401 30l12-16h24l-24 32Z" fill="currentColor" fill-opacity=".16" stroke-width="1.8"/><path d="M389 18l47 63m-75 5h24" stroke-width="2.6"/>'
+      );
+    if (k === "terrain")
+      return repeatShape(
+        25,
+        (i) =>
+          `<path d="M90 ${100 - i * 2}C210 ${150 - i * 5} 275 ${120 - i * 6} 325 ${48 - i * 3}S420 ${202 - i * 6} 494 ${80 - i * 6}S584 ${22 - i * 2} 630 ${40 - i * 4}" opacity="${i % 5 == 0 ? 0.8 : 0.28}" stroke-width="${i % 5 == 0 ? 1.4 : 0.8}"/>`,
+      );
+    if (k === "audio")
+      return (
+        base +
+        repeatShape(92, (i) => {
+          const h = Math.abs(Math.sin(i * 0.51) * Math.cos(i * 0.14)) * 40 + 3;
+          return `<path d="M${158 + i * 5} ${oy - h}v${2 * h}" opacity="${0.25 + 0.65 * Math.abs(Math.sin(i * 0.22))}" stroke-width="2.7" stroke-linecap="round"/>`;
+        })
+      );
+    if (k === "orbit")
+      return (
+        base +
+        orbit +
+        '<circle cx="397" cy="50" r="30" fill="currentColor" fill-opacity=".15"/><circle cx="397" cy="50" r="37" stroke-dasharray="1 4"/><circle cx="321" cy="70" r="4" fill="currentColor"/><circle cx="480" cy="25" r="3" fill="currentColor"/>'
+      );
+    if (k === "film")
+      return (
+        '<g transform="rotate(-10 388 50)"><path d="M120 9H640M120 91H640M120 16H640M120 84H640" opacity=".55"/><path d="M120 12H640M120 88H640" stroke-width="3" stroke-dasharray="5 6"/>' +
+        repeatShape(
+          6,
+          (i) =>
+            `<rect x="${152 + i * 80}" y="21" width="73" height="58" rx="4" opacity=".5" fill="currentColor" fill-opacity=".12"/>`,
+        ) +
+        '<path d="M381 37v26l22-13Z" fill="currentColor"/></g>'
+      );
+    return (
+      base +
+      repeatShape(
+        10,
+        (i) =>
+          `<circle cx="397" cy="50" r="${39 + i * 8}" opacity="${0.5 - i * 0.045}" stroke-dasharray="3 5"/>`,
+      ) +
+      '<g transform="translate(344 -3) scale(3.3)" fill="#18262a" stroke-width="1.15"><path d="M9 7h14q3 0 4 5l2 10q0 6-5 3l-4-5h-8l-4 5q-5 3-5-3l2-10q1-5 4-5Z"/><path d="M9 13h6m-3-3v6m9-5h.1M24 14h.1" stroke-linecap="round" stroke-width="1.9"/></g>'
+    );
+  }
+  const patternCache = new Map();
+  function art(k) {
+    const row = banners.find((r) => r[0] === k);
+    if (!row || k === "off") return "";
+    const panel = row[3];
+    if (panel != null)
+      return `<span aria-hidden="true" class="xg-art xg-scene xg-${panel < 6 ? "worlds" : "levels"}" style="--offset:${(panel % 6) * 20}%"></span>`;
+    if (!patternCache.has(k))
+      patternCache.set(
+        k,
+        `<span class="xg-art xg-vector xg-v-${k}" aria-hidden="true"><svg viewBox="0 0 600 100" preserveAspectRatio="xMidYMid slice" fill="none" stroke="currentColor">${pattern(k)}</svg></span>`,
+      );
+    return patternCache.get(k);
+  }
+  function libraryOwner() {
+    if (!peerActive) return mine();
+    return peerUser(peerLibraries[ownView?.peer]);
+  }
+  function peerUser(peer) {
+    if (!peer || !data) return null;
+    const candidates = data.people.filter(
+      (p) => !p.mine && p.name === peer.name,
+    );
+    if (candidates.length === 1) return user(candidates[0].id);
+    if (!candidates.length || !Array.isArray(peer.library)) return null;
+    const ids = new Set(peer.library.map((g) => g.id));
+    const matches = candidates.filter(
+      (p) =>
+        p.library.length === ids.size && p.library.every((g) => ids.has(g.id)),
+    );
+    return matches.length === 1 ? user(matches[0].id) : null;
+  }
+  function identityIcon(u, initial = "") {
+    const k = u && style(u).emblem;
+    return k && k !== "initial" ? T.icon(k) : H(initial);
+  }
+  function decorateTab(button) {
+    const i = Number(button.dataset.libraryIndex);
+    const u = i < 0 ? mine() : peerUser(peerLibraries[i]);
+    const stamp = identityIcon(u);
+    const prev = button.querySelector(".xg-tab-icon");
+    if (!stamp) {
+      prev?.remove();
+      return;
+    }
+    const icon = prev || document.createElement("span");
+    icon.className = "xg-tab-icon";
+    if (icon.innerHTML !== stamp) icon.innerHTML = stamp;
+    if (!prev) button.prepend(icon);
+  }
+  function mark(n, own, letter = false) {
+    const u = own ? mine() : peerUser({ name: n });
+    return `<span class="xg-mark" data-mine="${own ? 1 : 0}" data-label="${H(n)}" data-letter="${letter ? 1 : 0}" aria-hidden="true">${identityIcon(u, letter ? Array.from((n || "?").trim())[0]?.toUpperCase() : "")}</span>`;
+  }
+  function refreshIcons() {
+    document
+      .querySelectorAll("#peer-tabs [data-library-index]")
+      .forEach(decorateTab);
+    document.querySelectorAll(".xg-mark").forEach((el) => {
+      const { mine: own, label, letter } = el.dataset;
+      const u = own === "1" ? mine() : peerUser({ name: label });
+      el.innerHTML = identityIcon(
+        u,
+        letter === "1" ? Array.from(label.trim())[0]?.toUpperCase() : "",
+      );
+    });
+  }
+  function badgeStrip(u, p) {
+    const slots = p.pins.map((id) => {
+      const a = P.byId.get(id);
+      return btn(
+        "libAward",
+        T.badge(a, secret(a)),
+        "xg-mini xt-" + rarity(a),
+        `data-id="${id}" data-owner="${u.id}" title="${H(name(a))}" aria-label="${H(name(a))}"`,
+      );
+    });
+    return slots.length
+      ? '<span class="xg-strip">' + slots.join("") + "</span>"
+      : "";
+  }
+  function signature(u, p, preview = false) {
+    const lvl = u.rank[2],
+      n = L(P.RANKS[(p.title || lvl) - 1][1]);
+    const head =
+      avatar(u, p) +
+      `<span class="xg-sign"><span class="xg-name">${H(u.name)}</span><span class="xg-title">${H(n)}</span><span class="xg-xp">${t("Ур. ", "Lv. ")}${lvl} <i>·</i> ${u.xp.toLocaleString(siteLanguage)} XP <i>·</i> ${T.icon("cup")} ${u.unlocked}</span></span>`;
+    return (
+      art(p.banner) +
+      (preview
+        ? '<span class="xg-open">' + head + "</span>"
+        : btn(
+            "profile",
+            head,
+            "xg-open",
+            `data-id="${u.id}" aria-label="${H(u.name)} · ${t("Открыть достижения", "View achievements")}"`,
+          ) + badgeStrip(u, p))
+    );
+  }
+  function libraryCard() {
+    const header = document.querySelector("main > header");
+    const u =
+      peerActive &&
+      reportUser &&
+      ["Библиотека", "Фильмы", "Сериалы"].includes(page) &&
+      libraryOwner();
+    let box = $("xg-library");
+    if (!header || !u) {
+      box?.remove();
+      return;
+    }
+    const p = style(u);
+    if (!box) {
+      box = document.createElement("div");
+      box.id = "xg-library";
+      box.dataset.localizedLabel = "";
+      $("addmedia").before(box);
+      box.onclick = dispatch;
+    }
+    const sig = JSON.stringify([
+      siteLanguage,
+      u.id,
+      u.name,
+      u.xp,
+      u.unlocked,
+      p,
+      p.pins.map((id) => secret(P.byId.get(id))),
+    ]);
+    if (box.dataset.signature === sig) return;
+    box.dataset.signature = sig;
+    box.className = "xt xg-pass" + (p.banner === "off" ? " xg-plain" : "");
+    box.innerHTML = signature(u, p);
+  }
+
   function style(u) {
     const p = who(u.id),
       lvl = u.rank[2],
       max = T.stage(lvl);
     return {
+      banner: allowed(banners, p.banner, u, "index"),
+      emblem: allowed(emblems, p.emblem, u, "initial"),
       title: p.title > 0 && p.title <= lvl ? p.title : 0,
       frame: p.frame > 0 && p.frame <= max ? p.frame : 0,
       pins: [...new Set(p.pins || [])]
@@ -115,8 +391,8 @@ window.XHub = (() => {
         .slice(0, 3),
     };
   }
-  const avatar = (u) =>
-    T.frame(u.rank[2], style(u).frame || T.stage(u.rank[2]), u.name);
+  const avatar = (u, p = style(u)) =>
+    T.frame(u.rank[2], p.frame || T.stage(u.rank[2]), u.name, p.emblem);
   const userTitle = (u) => L(P.RANKS[(style(u).title || u.rank[2]) - 1][1]);
   function dialog(html, cls = "") {
     if (!panel) {
@@ -200,6 +476,9 @@ window.XHub = (() => {
     if (shown.length) setTimeout(pop, 5600);
   }
   function reset() {
+    toggleShortcuts(false);
+    notices.hidden = true;
+    $("xg-library")?.remove();
     epoch++;
     clearTimeout(timer);
     clearTimeout(saveTimer);
@@ -212,6 +491,7 @@ window.XHub = (() => {
     shown = [];
     ai = null;
     model = data = null;
+    refreshIcons();
     local = syncError = false;
     chain = Promise.resolve();
   }
@@ -230,6 +510,13 @@ window.XHub = (() => {
   }
   function install(d, fallback = false, view = P.timeline(d)) {
     if (!d.people?.some((u) => u.mine)) throw Error("Missing profile");
+    const self = d.people.find((u) => u.mine);
+    if (!fallback && self.banner == null) {
+      const prefs = read("look", {});
+      self.emblem = prefs.emblem;
+      self.banner = prefs.banner;
+      self.oldSchema = true;
+    }
     const previous = knownEvents;
     model = view;
     data = d;
@@ -244,7 +531,9 @@ window.XHub = (() => {
       shown.push(...fresh.slice(0, 4));
       if (start) pop();
     }
-    if (!user(ui.person)) ui.person = me().id;
+    refreshIcons();
+    if (!user(ui.person))
+      ui.person = (page === HUB && libraryOwner()?.id) || me().id;
     mount();
     if (onPage()) draw();
   }
@@ -296,6 +585,8 @@ window.XHub = (() => {
             pins: action.pins,
             title: action.title,
             frame: action.frame,
+            banner: action.banner,
+            emblem: action.emblem,
           });
           fallback();
           return true;
@@ -306,6 +597,11 @@ window.XHub = (() => {
         });
         if (v !== epoch) return false;
         if (error || !d?.rev) throw error || Error("No stream");
+        if (
+          action.op === "profile" &&
+          d.people?.find((u) => u.mine)?.banner == null
+        )
+          store("look", { banner: action.banner, emblem: action.emblem });
         if (d.people) {
           if (d.sameBooks && data && model) {
             const merged = {
@@ -322,14 +618,15 @@ window.XHub = (() => {
             if (!view || epoch !== v) return false;
             install(d, false, view);
           }
+          // Revoke invalid pins. Keep earlier title/frame preferences on file after rebalancing.
           const active = style(mine());
-          if (
-            !action.op &&
-            (active.pins.length !== (me().pins || []).length ||
-              active.frame !== (me().frame || 0) ||
-              active.title !== (me().title || 0))
-          )
-            sync({ op: "profile", ...active });
+          if (!action.op && active.pins.length !== (me().pins || []).length)
+            sync({
+              op: "profile",
+              ...active,
+              title: me().title || 0,
+              frame: me().frame || 0,
+            });
         } else {
           data.now = d.now;
           data.due = d.due;
@@ -372,50 +669,118 @@ window.XHub = (() => {
   }
   function peers() {
     if (local) fallback();
+    else if (peerActive) libraryCard();
   }
   document.addEventListener("visibilitychange", () => {
     if (!document.hidden && confirmedLibrary) sync();
   });
-  function mount() {
-    const nav = $("nav");
-    if (!nav) return;
-    let anchor = nav.querySelector('[data-page="Библиотека"]');
-    if (!anchor) return;
-    const lvl = mine()?.rank[2];
-    for (const [key, n, ico, tag] of [
-      [HUB, t("Достижения", "Achievements"), "cup", lvl ? "LV " + lvl : ""],
-      [FEED, t("Лента", "Feed"), "feed", unread() || ""],
-    ]) {
-      let b = nav.querySelector('[data-page="' + key + '"]');
-      if (!b) {
-        b = document.createElement("button");
-        b.type = "button";
-        b.dataset.page = key;
-        b.dataset.localizedLabel = "";
-        b.className = "xt-nav";
-        b.addEventListener("click", () => {
-          if (busy) return;
-          ui.person = peerActive
-            ? data?.people.find(
-                (p) => p.name === peerLibraries[ownView.peer]?.name,
-              )?.id
-            : me()?.id;
-          if (!model || syncError) sync();
-          window.scrollTo(0, 0);
-        });
-        anchor.after(b);
-      }
-      b.innerHTML =
-        T.icon(ico) +
-        "<span>" +
-        n +
-        "</span>" +
-        (tag ? "<em>" + tag + "</em>" : "");
-      b.classList.toggle("active", key === page);
-      anchor = b;
+  // One persistent trigger. On narrow screens it moves into the sticky top bar.
+  const compactHeader = matchMedia("(max-width: 800px)");
+  const notices = document.createElement("div");
+  notices.id = "xt-notices";
+  notices.dataset.localizedLabel = "";
+  notices.innerHTML = `
+    <button id="xt-bell" type="button" aria-expanded="false" aria-controls="xt-shortcuts">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M12 3V2M5.6 10a6.4 6.4 0 0 1 12.8 0c0 3 .9 4.3 1.9 5.9a1.3 1.3 0 0 1-1.1 2H4.8a1.3 1.3 0 0 1-1.1-2c1-1.6 1.9-2.9 1.9-5.9ZM10 21a3 3 0 0 0 4 0"/>
+      </svg>
+      <span id="xt-unread" aria-hidden="true" hidden></span>
+    </button>
+    <div id="xt-shortcuts" role="group" hidden>
+      <button type="button" data-page="${HUB}">${T.icon("cup")}<span></span><small></small></button>
+      <button type="button" data-page="${FEED}">${T.icon("feed")}<span></span><small></small></button>
+    </div>`;
+  const bell = notices.querySelector("#xt-bell");
+  const counter = notices.querySelector("#xt-unread");
+  const shortcuts = notices.querySelector("#xt-shortcuts");
+  const links = [...shortcuts.querySelectorAll("button")];
+
+  function toggleShortcuts(show, focus = false) {
+    if (show && (busy || !reportUser)) return;
+    if (show && compactHeader.matches) mobileMenu(false);
+    shortcuts.hidden = !show;
+    bell.setAttribute("aria-expanded", String(show));
+    if (focus) bell.focus({ preventScroll: true });
+  }
+  function positionBell() {
+    const parent = compactHeader.matches
+      ? $("mobile-bar")
+      : document.querySelector("main > header");
+    if (parent && parent !== notices.parentElement) {
+      toggleShortcuts(false);
+      parent.append(notices);
     }
   }
+  compactHeader.addEventListener("change", positionBell);
+  bell.onclick = () => toggleShortcuts(shortcuts.hidden);
+  shortcuts.onclick = (event) => {
+    const link = event.target.closest("button[data-page]");
+    if (!link || !reportUser || busy) return;
+    toggleShortcuts(false, true);
+    groupFilter = null;
+    page = link.dataset.page;
+    if (page === HUB) ui.person = libraryOwner()?.id;
+    if (!model || syncError) sync();
+    render();
+    window.scrollTo(0, 0);
+  };
+  notices.addEventListener("keydown", (event) => {
+    if (!["ArrowDown", "ArrowUp"].includes(event.key) || busy) return;
+    event.preventDefault();
+    toggleShortcuts(true);
+    const pos = links.indexOf(event.target);
+    const step = event.key === "ArrowDown" ? 1 : -1;
+    links[
+      pos < 0
+        ? step === 1
+          ? 0
+          : links.length - 1
+        : (pos + step + links.length) % links.length
+    ].focus();
+  });
+  document.addEventListener("keydown", (event) => {
+    if (event.key === "Escape" && !shortcuts.hidden) {
+      event.preventDefault();
+      toggleShortcuts(false, true);
+    }
+  });
+  const dismissOutside = (event) => {
+    if (!shortcuts.hidden && !notices.contains(event.target))
+      toggleShortcuts(false);
+  };
+  document.addEventListener("click", dismissOutside, true);
+  document.addEventListener("focusin", dismissOutside);
+  function mount() {
+    libraryCard();
+    positionBell();
+    notices.hidden = !reportUser;
+    const count = unread(),
+      lvl = libraryOwner()?.rank[2];
+    const label = t("Уведомления", "Notifications");
+    bell.title = t("Достижения и лента", "Achievements and feed");
+    bell.setAttribute(
+      "aria-label",
+      label + (count ? t(". Новых событий — ", ". New events — ") + count : ""),
+    );
+    shortcuts.setAttribute("aria-label", bell.title);
+    counter.hidden = !count;
+    counter.textContent = count ? (count > 99 ? "99+" : String(count)) : "";
+    for (const link of links) {
+      const key = link.dataset.page;
+      const tag =
+        key === HUB ? (lvl ? t("Ур. ", "Lv. ") + lvl : "") : count || "";
+      link.querySelector("span").textContent =
+        key === HUB ? t("Достижения", "Achievements") : t("Лента", "Feed");
+      const badge = link.querySelector("small");
+      badge.hidden = !tag;
+      badge.textContent = tag;
+      if (page === key) link.setAttribute("aria-current", "page");
+      else link.removeAttribute("aria-current");
+    }
+  }
+
   function route() {
+    toggleShortcuts(false);
     motion();
     mount();
     document.body.classList.toggle("xt-active", onPage());
@@ -463,7 +828,6 @@ window.XHub = (() => {
     if ($("xt-query"))
       $("xt-query").oninput = (e) => {
         ui.q = e.target.value;
-        ui.limit = 36;
         fillCards();
       };
     if ($("xt-results")) fillCards();
@@ -515,8 +879,8 @@ window.XHub = (() => {
     }).join("");
     return `<div class="xt-row xt-toolbar">
  <select data-control="person" aria-label="${t("Профиль", "Profile")}">${data.people.map((p) => option(p.id, p.name + (p.mine ? t(" · я", " · me") : ""), u.id)).join("")}</select>
- <div class="xt-row">${own ? btn("customize", t("Титул и рамка", "Title & frame")) : ""}${btn("settings", t("Настройки", "Settings"))}</div></div>
- <section class="xt-profile">${avatar(u)}
+ <div class="xt-row">${own ? btn("customize", t("Оформление", "Customize")) : ""}${btn("settings", t("Настройки", "Settings"))}</div></div>
+ <section class="xt-profile ${p.banner === "off" ? "xg-plain" : ""}">${art(p.banner)}${avatar(u)}
  <div class="xt-main"><div class="xt-label">${H(u.name)} <span> / </span> ${t("Уровень", "Level")} ${lvl}</div>
  <h2>${H(userTitle(u))}</h2><div class="xt-row xt-small"><strong>${u.xp.toLocaleString(siteLanguage)} XP</strong><span>${tips}</span></div>${bar(next ? u.xp - u.rank[0] : 1, next ? next[0] - u.rank[0] : 1)}</div>
  <div class="xt-showcase"><div class="xt-label">${t("Витрина", "Showcase")}</div><div>${slots}</div></div></section>
@@ -542,13 +906,11 @@ window.XHub = (() => {
   function levels(u) {
     const st = style(u),
       lvl = u.rank[2];
-    return `<div class="xt-levels">${P.RANKS.map(
-      ([
-        xp,
-        n,
-        l,
-      ]) => `<article class="${lvl === l ? "xt-current" : lvl < l ? "xt-off" : ""}">${T.frame(l, T.stage(l), u.name)}<div><span class="xt-label">${t("Уровень ", "Level ")}${l} · ${xp} XP</span><h3>${L(n)}</h3>${l === 1 || l % 5 === 0 ? '<span class="xt-small">' + t("Рамка · ", "Frame · ") + L(T.stages[T.stage(l) - 1]) + "</span>" : ""}
- ${l <= lvl && u === mine() ? btn("title", st.title === l || (!st.title && l === lvl) ? "✓ " + t("Выбран", "Equipped") : t("Выбрать титул", "Use title"), "xt-link", 'data-id="' + l + '"') : ""}</div></article>`,
+    return `<div class="xt-levels">${P.RANKS.map(([xp, n, l]) =>
+      l > lvl
+        ? `<article class="xt-off"><span class="xg-future">?</span><span class="xt-label">${t("Уровень ", "Level ")}${l}</span></article>`
+        : `<article class="${lvl === l ? "xt-current" : ""}">${T.frame(l, T.stage(l), u.name, st.emblem)}<div><span class="xt-label">${t("Уровень ", "Level ")}${l} · ${xp} XP</span><h3>${L(n)}</h3>${l === 1 || l % 5 === 0 ? '<span class="xt-small">' + t("Рамка · ", "Frame · ") + L(T.stages[T.stage(l) - 1]) + "</span>" : ""}
+ ${banners.some((row) => row[2] === l) ? '<span class="xg-reward">' + t("Баннер и эмблема", "Banner & emblem") + "</span>" : ""}${u === mine() ? btn("title", st.title === l || (!st.title && l === lvl) ? "✓ " + t("Выбран", "Equipped") : t("Выбрать титул", "Use title"), "xt-link", 'data-id="' + l + '"') : ""}</div></article>`,
     ).join("")}</div>`;
   }
   function catalog(u) {
@@ -604,25 +966,42 @@ window.XHub = (() => {
       );
     if (ui.sort === "name")
       a.sort((x, y) => name(x.a).localeCompare(name(y.a), siteLanguage));
-    el.innerHTML = `<div class="xt-row xt-summary"><span>${t("Найдено", "Results")} · ${a.length}</span>${btn("clear", t("Сбросить фильтры", "Reset filters"), "xt-link")}</div>
- <div class="xt-grid">${a
-   .slice(0, ui.limit)
-   .map((x) => card(x, u))
-   .join("")}</div>
- ${a.length > ui.limit ? btn("more", t("Показать ещё", "Show more") + " · " + (a.length - ui.limit), "xt-more") : ""}
- ${!a.length ? '<div class="xt-empty">' + t("Нет совпадений", "No matches") + "</div>" : ""}`;
+    const pins = new Set(style(u).pins);
+    const earned = a.filter((x) => x.earned),
+      locked = a.filter((x) => !x.earned);
+    function shelf(rows, done) {
+      if (!rows.length) return "";
+      const jump =
+        done && locked.length
+          ? btn(
+              "jump",
+              t("К закрытым ↓", "Jump to locked ↓"),
+              "xt-link",
+              'data-id="locked"',
+            )
+          : !done && earned.length
+            ? btn(
+                "jump",
+                t("К полученным ↑", "Jump to unlocked ↑"),
+                "xt-link",
+                'data-id="earned"',
+              )
+            : "";
+      return `<section class="xg-shelf" id="xg-${done ? "earned" : "locked"}"><div class="xt-row"><h3 tabindex="-1">${T.icon(done ? "cup" : "lock")} ${done ? t("Полученные", "Unlocked") : t("Ещё не получены", "Locked")} <span>${rows.length}</span></h3>${jump}</div><div class="xt-grid">${rows.map((x) => card(x, pins)).join("")}</div></section>`;
+    }
+    el.innerHTML = `<div class="xt-row xt-summary"><span>${t("Найдено", "Results")} · ${a.length}</span>${btn("clear", t("Сбросить фильтры", "Reset filters"), "xt-link")}</div>${shelf(earned, true)}${shelf(locked, false)}${!a.length ? '<div class="xt-empty">' + t("Нет совпадений", "No matches") + "</div>" : ""}`;
   }
-  function card(x, u) {
+  function card(x, pins) {
     const a = x.a,
       hidden = secret(a),
-      pin = style(u).pins.includes(a.id);
+      pin = pins.has(a.id);
     return btn(
       "info",
       `<span class="xt-row xt-meta"><span>${rName(a)}</span><b>${hidden ? "?" : P.xpAt(a)} XP</b></span>
  <span class="xt-body">${T.badge(a, hidden)}<span><strong>${H(name(a))}${pin ? " ◆" : ""}</strong><span class="xt-desc">${H(detail(a))}</span></span></span>
  <span class="xt-row xt-counter"><span>${L(P.categories[a.cat])}</span><b>${x.earned ? "✓ " + t("Получено", "Unlocked") : hidden ? "•••" : x.blocked && x.v >= a.target ? H(x.stat) : Math.min(a.target, x.v) + " / " + a.target}</b></span>
  ${bar(hidden && !x.earned ? 0 : (x.progress ?? x.v / a.target), 1)}`,
-      "xt-card xt-" + rarity(a) + (x.earned ? " xt-earned" : ""),
+      "xt-card xt-" + rarity(a) + (x.earned ? " xt-earned" : " xg-locked"),
       'data-id="' + a.id + '"',
     );
   }
@@ -645,7 +1024,7 @@ window.XHub = (() => {
       pins = style(u).pins;
     const date = model.feed.find((e) => e.user === u.id && e.aid === id)?.ts;
     const items = x.items || [];
-    dialog(`<section class="xt-focus xt-${rarity(a)}">${T.badge(a, hidden)}
+    dialog(`<section class="xt-focus xt-${rarity(a)} ${earned ? "" : "xg-locked"}">${T.badge(a, hidden)}
  <div class="xt-label">${H(u.name)} · ${rName(a)} · ${hidden ? "?" : P.xpAt(a)} XP</div>
  <h2>${H(name(a))}</h2><p>${H(detail(a))}</p>
  ${!hidden ? bar(x.progress ?? x.v / a.target, 1) + "<p>" + Math.min(x.v, a.target) + " / " + a.target + (earned ? " · ✓ " + (date ? when(date) : t("Получено", "Unlocked")) : "") + "</p>" : ""}
@@ -653,32 +1032,92 @@ window.XHub = (() => {
  ${earned && u === mine() ? btn("pin", pins.includes(id) ? t("Открепить", "Unpin") : t("На витрину", "Pin to showcase") + " · " + pins.length + "/3", "xt-primary", 'data-id="' + id + '"') : ""}
  </section>${!hidden && items.length ? '<div class="xt-label">' + t("В зачёте", "Contributors") + " · " + items.length + "</div>" + titlesList(items) + (items.length > 75 ? "<p>" + t("Показаны первые 75", "Showing the first 75") + "</p>" : "") : ""}`);
   }
+
   function customize() {
     const u = mine(),
       p = style(u),
-      l = u.rank[2];
-    const d =
-      dialog(`<h2>${t("Оформление профиля", "Profile style")}</h2><div class="xt-sample"></div>
- <label>${t("Титул", "Title")}<select id="xt-title">${option(0, t("По уровню", "Follow level"), p.title)}${P.RANKS.slice(
-   0,
-   l,
- )
-   .map(([, n, i]) => option(i, i + " · " + L(n), p.title))
-   .join("")}</select></label>
- <label>${t("Рамка", "Frame")}<select id="xt-frame">${option(0, t("По уровню", "Follow level"), p.frame)}${T.stages
-   .slice(0, T.stage(l))
-   .map((n, i) => option(i + 1, L(n), p.frame))
-   .join("")}</select></label>
- ${btn("applyStyle", t("Сохранить", "Save"), "xt-primary")}`);
-    const update = () =>
-      (d.querySelector(".xt-sample").innerHTML =
-        T.frame(l, +$("xt-frame").value || T.stage(l), u.name) +
-        "<strong>" +
-        H(L(P.RANKS[(+$("xt-title").value || l) - 1][1])) +
-        "</strong>");
+      lvl = u.rank[2];
+    const group = (label, rows, kind) => {
+      const isBanner = kind === "banner";
+      return `<div class="xg-group"><h3>${label} <span>${rows.filter((row) => unlocked(u, row)).length} / ${rows.length}</span></h3><div class="xg-${kind}-choices">${rows
+        .map((row) => {
+          const [k, n, gate] = row,
+            open = unlocked(u, row);
+          const text = !open && typeof gate === "number" ? "?" : L(n);
+          const hint = cosmeticHint(row);
+          const shape = !open
+            ? '<span class="xg-mystery">?</span>'
+            : isBanner
+              ? k === "off"
+                ? '<span class="xg-none">∅</span>'
+                : art(k)
+              : k === "initial"
+                ? H(Array.from(u.name)[0]?.toUpperCase())
+                : T.icon(k);
+          const caption =
+            (open ? "" : t("Закрыто · ", "Locked · ")) +
+            text +
+            (hint ? " · " + hint : "");
+          return `<button type="button" data-look="${kind}" value="${k}" aria-pressed="${p[kind] === k}" ${open ? "" : "disabled"} title="${H(caption)}" aria-label="${H(caption)}"><span class="xg-thumb">${shape}</span><span class="xg-caption">${H(text)}${!open ? "<small>" + H(hint) + "</small>" : ""}</span></button>`;
+        })
+        .join("")}</div></div>`;
+    };
+    const d = dialog(
+      `<h2>${t("Оформление профиля", "Profile style")}</h2>
+    <div id="xg-sample" class="xg-pass"></div>
+    <div class="xg-controls">
+      <label>${t("Титул", "Title")}<select id="xt-title">${option(0, t("По уровню", "Follow level"), p.title)}${P.RANKS.slice(
+        0,
+        lvl,
+      )
+        .map(([, n, i]) => option(i, i + " · " + L(n), p.title))
+        .join("")}</select></label>
+      <label>${t("Рамка", "Frame")}<select id="xt-frame">${option(0, t("По уровню", "Follow level"), p.frame)}${T.stages
+        .slice(0, T.stage(lvl))
+        .map((n, i) => option(i + 1, L(n), p.frame))
+        .join("")}</select></label>
+    </div>
+    <div class="xg-switch"><button type="button" data-mode="banner" aria-pressed="true">${t("Баннеры", "Banners")}</button><button type="button" data-mode="emblem" aria-pressed="false">${t("Эмблемы", "Emblems")}</button><button type="button" class="xg-off" data-look="banner" value="off" aria-pressed="${p.banner === "off"}">${L(banners[0][1])}</button></div>
+    <div class="xg-picker">
+     <div data-options="banner">${group("XGAMEINDEX", banners.slice(1, 7), "banner")}${group(t("Игры и достижения", "Games & achievements"), banners.slice(7, 13), "banner")}${group(t("Уровни", "Levels"), banners.slice(13), "banner")}</div>
+     <div data-options="emblem" hidden>${group(t("Базовые", "Starter emblems"), emblems.slice(0, 7), "emblem")}${group(t("За достижения", "From achievements"), emblems.slice(7, 17), "emblem")}${group(t("За уровни", "From levels"), emblems.slice(17), "emblem")}</div>
+    </div><div class="xg-actions"><span id="xg-status" role="status">${local || me().oldSchema ? t("Локально. Для синхронизации нужен SQL 3.1.", "Local only. Apply SQL 3.1 to sync.") : ""}</span>${btn("close", t("Отмена", "Cancel"))}${btn("applyStyle", t("Сохранить", "Save"), "xt-primary")}</div>`,
+      "xg-custom",
+    );
+    const update = () => {
+      p.title = +$("xt-title").value;
+      p.frame = +$("xt-frame").value;
+      $("xg-sample").innerHTML = signature(u, p, true);
+      $("xg-sample").classList.toggle("xg-plain", p.banner === "off");
+    };
     $("xt-title").onchange = $("xt-frame").onchange = update;
+    d.querySelectorAll("[data-mode]").forEach(
+      (button) =>
+        (button.onclick = () => {
+          d.querySelectorAll("[data-mode]").forEach((el) =>
+            el.setAttribute("aria-pressed", el === button),
+          );
+          d.querySelectorAll("[data-options]").forEach(
+            (el) => (el.hidden = el.dataset.options !== button.dataset.mode),
+          );
+          d.querySelector(".xg-off").hidden = button.dataset.mode !== "banner";
+          d.querySelector(".xg-picker").scrollTop = 0;
+        }),
+    );
+    d.querySelectorAll("[data-look]").forEach(
+      (button) =>
+        (button.onclick = () => {
+          const field = button.dataset.look;
+          p[field] = button.value;
+          d.querySelectorAll('[data-look="' + field + '"]').forEach((el) =>
+            el.setAttribute("aria-pressed", el === button),
+          );
+          update();
+        }),
+    );
     update();
   }
+
   function settings() {
     const boxes = [
       ["alerts", t("Уведомления о достижениях", "Unlock notifications"), true],
@@ -814,7 +1253,7 @@ window.XHub = (() => {
     else
       body = btn(
         "profile",
-        T.frame(e.lvl, T.stage(e.lvl), u.name) +
+        T.frame(e.lvl, T.stage(e.lvl), u.name, style(u).emblem) +
           '<span><span class="xt-label">' +
           t("Новый уровень ", "New level ") +
           e.lvl +
@@ -847,7 +1286,7 @@ window.XHub = (() => {
    .join(
      "",
    )}</div>${btn("talk", t("Ответить", "Reply") + pill(notes.length), "xt-link")}</div>
- ${notes.length || ui.talk === e.id ? '<div class="xt-notes">' + (ui.talk === e.id ? notes : notes.slice(-2)).map((x) => "<div><b>" + H(who(x.user)?.name) + "</b> " + H(x.body) + (x.user === me().id ? btn("delete", "×", "xt-link", 'data-id="' + x.id + '" aria-label="' + t("Удалить", "Delete") + '"') : "") + "</div>").join("") + "</div>" : ""}
+ ${notes.length || ui.talk === e.id ? '<div class="xt-notes">' + (ui.talk === e.id ? notes : notes.slice(-2)).map((x) => "<div><b>" + mark(who(x.user)?.name || "", x.user === me().id) + H(who(x.user)?.name) + "</b> " + H(x.body) + (x.user === me().id ? btn("delete", "×", "xt-link", 'data-id="' + x.id + '" aria-label="' + t("Удалить", "Delete") + '"') : "") + "</div>").join("") + "</div>" : ""}
  ${ui.talk === e.id ? '<div class="xt-row"><input id="xt-comment" autocomplete="off" maxlength="500" placeholder="' + t("Комментарий…", "Comment…") + '">' + btn("send", t("Отправить", "Send"), "xt-primary") + "</div>" : ""}</article>`;
   }
   function media(e) {
@@ -1065,11 +1504,46 @@ window.XHub = (() => {
         return settings();
       case "customize":
         return customize();
-      case "applyStyle":
-        return updateStyle({
+      case "applyStyle": {
+        const pick = (k) =>
+          panel.querySelector('[data-look="' + k + '"][aria-pressed="true"]')
+            .value;
+        const next = {
           title: +$("xt-title").value,
           frame: +$("xt-frame").value,
-        });
+          banner: pick("banner"),
+          emblem: pick("emblem"),
+        };
+        if (
+          allowed(banners, next.banner, u) !== next.banner ||
+          allowed(emblems, next.emblem, u) !== next.emblem ||
+          next.title > u.rank[2] ||
+          next.frame > T.stage(u.rank[2])
+        ) {
+          $("xg-status").textContent = t(
+            "Условия изменились. Выберите доступный вариант.",
+            "Unlocks changed. Choose an available option.",
+          );
+          return;
+        }
+        b.disabled = true;
+        await updateStyle(next);
+        b.disabled = false;
+        if (b.isConnected && $("xg-status"))
+          $("xg-status").textContent = t(
+            "Не удалось сохранить. Повторите позже.",
+            "Could not save. Please retry.",
+          );
+        return;
+      }
+      case "libAward":
+        return info(id, +b.dataset.owner);
+      case "jump": {
+        const target = $("xg-" + id);
+        target?.querySelector("h3").focus({ preventScroll: true });
+        target?.scrollIntoView({ block: "start" });
+        return;
+      }
       case "title":
         return updateStyle({ title: +id });
       case "info":
@@ -1119,6 +1593,7 @@ window.XHub = (() => {
         p.pins[+b.dataset.pos] = id;
         return updateStyle({ pins: p.pins });
       case "profile":
+        if (busy) return;
         ui = { ...initial(), person: +id };
         page = HUB;
         render();
@@ -1130,8 +1605,7 @@ window.XHub = (() => {
         return;
       case "more":
         ui.limit += 36;
-        if (page === HUB) fillCards();
-        else draw();
+        draw();
         return;
       case "clear":
         ui = { ...initial(), person: ui.person };
@@ -1215,5 +1689,5 @@ window.XHub = (() => {
     if (confirmedLibrary && !data) saved();
   };
   boot();
-  return { saved, peers, route, reset };
+  return { saved, peers, route, reset, decorateTab, mark };
 })();
