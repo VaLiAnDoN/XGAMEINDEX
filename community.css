@@ -460,13 +460,20 @@ body.xt-active #stats {
   position: absolute;
   width: 52%;
   height: 52%;
-  top: 22%;
-  left: 24%;
-  display: grid;
-  place-items: center;
+  inset: 0;
+  margin: auto;
+  display: block;
   filter: drop-shadow(0 2px 5px #0004);
 }
-.xt-emoji {
+.xt-badge > .xt-emoji {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  white-space: nowrap;
+  text-align: center;
+  letter-spacing: normal;
   font:
     46cqw/1 "Apple Color Emoji",
     "Segoe UI Emoji",

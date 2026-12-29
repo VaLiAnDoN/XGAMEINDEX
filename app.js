@@ -1293,9 +1293,69 @@ function converterSystem(g,movie,max){return movie?(filmDetailed(g)?'film100':'f
 function converterScale(system){return system.endsWith('100')?100:10}
 function converterRating(g,movie,max){const system=converterSystem(g,movie,max),scale=converterScale(system);let score=movie?filmBase(g):system==='game10'?Math.min(10,maxBase(g)+(maxValues(g).some(Boolean)?(+g.runs||0)/100:0)):calc({...g}).rating;score=Number.isFinite(score)?Math.max(0,Math.min(scale,score)):0;return {system,scale,score,normal:score/scale*100}}
 function converterNorm(v){return String(v??'').normalize('NFKC').toLowerCase().replace(/ё/g,'е').replace(/\s*\((?:19|20)\d{2}\)\s*$/,'').replace(/[^\p{L}\p{N}]/gu,'')}
-function converterSeason(g){if(g.type!=='tv')return '';const values=[g.customTitle,g.name,g.sourceTitle,g.english?.name];for(const v of values){const m=String(v??'').match(/(?:\bseason\s*|\bs\s*|сезон\s*)(\d+)(?:\b|$)|(?:^|\s)(\d+)\s*(?:сезон|season)(?:\s|$)/i);if(m)return String(Number(m[1]||m[2]));}const n=Number(g.season_number??g.seasonNumber);return Number.isInteger(n)&&n>0?String(n):''}
-function converterTitles(g,movie){const titles=[g.name,g.english?.name,g.customTitle,g.sourceTitle,g.original_title,g.original_name];if(!movie&&typeof coverAliases!=='undefined')for(const v of titles.slice())if(v&&coverAliases[v])titles.push(coverAliases[v]);const normalized=titles.map(converterNorm).filter(Boolean);if(movie&&g.type!=='tv'&&normalized.some(n=>['f1','f1themovie','f1фильм','формула1','формула1фильм'].includes(n)))normalized.push('f1themovie');return new Set(normalized)}
-function converterIdentity(a,b,movie){if((a.kind==='film')!==movie||(b.kind==='film')!==movie)return 0;if(movie&&(a.type==='tv')!==(b.type==='tv'))return 0;if(movie&&converterSeason(a)!==converterSeason(b))return 0;const key=movie?'tmdb_id':'rawg_id',idA=String(a[key]||''),idB=String(b[key]||'');if(idA&&idB)return idA===idB?3:0;const ya=Number(a.year)||0,yb=Number(b.year)||0;if(ya&&yb&&ya!==yb)return 0;const at=converterTitles(a,movie),bt=converterTitles(b,movie);if(![...at].some(v=>bt.has(v)))return 0;return ya&&yb?2:1}
+const converterSeasonPattern=/(?:^|[^\p{L}\p{N}])(?:(?:season|сезон|[sс])\s*[.:#№_-]?\s*(\d{1,3})|(\d{1,3})(?:\s*[-‑]?\s*(?:й|ый|ой|st|nd|rd|th))?\s*(?:сезон|season))(?=$|[^\p{L}\p{N}]|e\d+)/iu;
+// Combined season cards are distinct from any single season.
+const seasonSpanPattern=/(?:^|[^\p{L}\p{N}])(?:(?:seasons?|сезоны?|[sс])\s*[.:#№_-]?\s*(\d{1,3})\s*[-–—‑−]\s*(?:(?:season|сезон|[sс])\s*)?(\d{1,3})|(\d{1,3})\s*[-–—‑−]\s*(\d{1,3})\s*(?:сезоны?|seasons?))(?=$|[^\p{L}\p{N}])/iu;
+function converterScope(g){
+ if(g.type!=='tv')return '';
+ for(const v of [g.customTitle,g.name,g.sourceTitle,g.english?.name,g.original_name]){
+  if(!v)continue;
+  const m=String(v).normalize('NFKC').match(seasonSpanPattern);
+  if(m){
+   const lo=+(m[1]||m[3]),hi=+(m[2]||m[4]);
+   if(hi>lo&&lo>0)return lo+'-'+hi;
+  }
+ }
+ return converterSeason(g);
+}
+function scopeLabel(g){
+ if(g.type!=='tv')return '';
+ const span=converterScope(g);
+ return span?'S'+span.replace('-','–S'):storageText('Сериал','Series');
+}
+function converterSeason(g){
+ if(g.type!=='tv')return '';
+ for(const v of [g.season_number,g.seasonNumber,g.season]){
+  if(/^\d{1,3}$/.test(String(v)))return String(Number(v));
+ }
+ for(const v of [g.customTitle,g.name,g.sourceTitle,g.english?.name,g.original_name]){
+  if(!v)continue;
+  const m=String(v).normalize('NFKC').match(converterSeasonPattern);
+  if(m)return String(Number(m[1]||m[2]));
+ }
+ return '';
+}
+function converterTitles(g,movie){
+ const titles=[g.name,g.english?.name,g.customTitle,g.sourceTitle,g.original_title,g.original_name,g.originalTitle];
+ if(!movie&&typeof coverAliases!=='undefined')for(const v of titles.slice())if(v&&coverAliases[v])titles.push(coverAliases[v]);
+ const normalized=titles.filter(Boolean).map(v=>converterNorm(movie&&g.type==='tv'?String(v).normalize('NFKC').replace(seasonSpanPattern,' ').replace(converterSeasonPattern,' '):v)).filter(Boolean);
+ if(movie&&g.type!=='tv'&&normalized.some(n=>['f1','f1themovie','f1фильм','формула1','формула1фильм'].includes(n)))normalized.push('f1themovie');
+ return new Set(normalized);
+}
+function converterIdentity(a,b,movie){
+ if((a.kind==='film')!==movie||(b.kind==='film')!==movie)return 0;
+ if(movie&&(a.type==='tv')!==(b.type==='tv'))return 0;
+ const key=movie?'tmdb_id':'rawg_id',idA=String(a[key]||'').trim(),idB=String(b[key]||'').trim();
+ if(idA&&idB&&idA!==idB)return 0;
+ let fallback=false;
+ if(movie&&a.type==='tv'){
+  const sa=converterScope(a),sb=converterScope(b);
+  if(sa!==sb){
+   // A series-level rating can match a combined run or a first season.
+   // Never silently reuse a combined score for a specific numbered season.
+   if(sa&&sb)return 0;
+   const span=sa||sb;
+   if(span!=='1'&&!span.includes('-'))return 0;
+   fallback=span==='1'?0.5:0.25;
+  }
+ }
+ if(idA&&idB)return 3-(fallback||0);
+ const ya=Number(a.year)||0,yb=Number(b.year)||0;
+ if(ya&&yb&&ya!==yb)return 0;
+ const at=converterTitles(a,movie),bt=converterTitles(b,movie);
+ if(![...at].some(v=>bt.has(v)))return 0;
+ return (ya&&yb?2:1)-(fallback||0);
+}
 function converterMatch(g,library,movie){const candidates=(library||[]).map(x=>({x,rank:converterIdentity(g,x,movie)})).filter(x=>x.rank>0);if(!candidates.length)return {status:'missing'};const rank=Math.max(...candidates.map(x=>x.rank)),best=candidates.filter(x=>x.rank===rank);if(best.length===1)return {status:'matched',entry:best[0].x};return {status:'ambiguous'}}
 function converterDistribution(list,movie,max){return list.filter(g=>(g.kind==='film')===movie).map(g=>converterRating(g,movie,max).normal).filter(x=>x>0).sort((a,b)=>a-b)}
 // v2.2.1 — criterion conversion. No changes to the saved library or ranking formulas.
@@ -1315,12 +1375,31 @@ function converterCriteria(entry,sourceSystem,targetSystem,targetLibrary){if(!en
 function converterConvert(r,targetSystem,method,sourceValues,targetValues,own=false,entry=null,targetLibrary=[]){const scale=converterScale(targetSystem);if(r.score<=0)return {value:null,mode:'unrated'};if(r.system===targetSystem)return {value:r.score,mode:'same'};if(method==='criteria'){return converterCriteria(entry,r.system,targetSystem,targetLibrary)||{value:r.normal*scale/100,mode:'criteria-fallback'}}if(!own&&method==='percentile'&&sourceValues.length>=2&&targetValues.length>=2&&sourceValues[0]!==sourceValues.at(-1)&&targetValues[0]!==targetValues.at(-1))return {value:Math.max(0,Math.min(scale,crossQuant(targetValues,crossPercent(sourceValues,r.normal))*scale/100)),mode:'percentile'};return {value:r.normal*scale/100,mode:method==='percentile'&&!own?'fallback':'linear'}}
 function converterContext(movie){const ownGames=peerActive&&ownView?ownView.games:games,ownFilms=peerActive&&ownView?ownView.films:films,ownMax=peerActive&&ownView?ownView.maxMode:maxMode;return {own:{name:peerOwnName||storageText('Моя библиотека','My library'),library:movie?ownFilms:ownGames,max:ownMax,own:true},system:movie?(filmChoice==='detailed'?'film100':'film10'):(ownMax?'game10':'game100'),viewed:peerActive&&ownView?peerLibraries[ownView.peer]:null}}
 function scoreMatch(g,movie,u,ctx){const match=converterMatch(g,u.library,movie);if(u.own&&!ctx.viewed&&g.id!=null){const exact=u.library.find(x=>x.id===g.id&&(x.kind==='film')===movie);if(exact){match.status='matched';match.entry=exact}}return match}
-function converterRows(g,movie,ctx,peers,method){const targetValues=converterDistribution(ctx.own.library,movie,ctx.own.max);return [ctx.own,...peers.map(p=>({...p,max:peerMax(p),own:false}))].map(u=>{const match=scoreMatch(g,movie,u,ctx);if(match.status!=='matched')return {name:u.name,own:u.own,status:match.status};const entry=movie?match.entry:nativeGame(match.entry);const r=converterRating(entry,movie,entry.kind==="maxgame");return {name:u.name,own:u.own,status:r.score>0?'rated':'unrated',rating:r,...converterConvert(r,ctx.system,method,converterDistribution(u.library,movie,u.max),targetValues,u.own,entry,ctx.own.library)}})}
+// Friend views can list the individual ratings behind an aggregate card.
+// Never invent an average or present another season as a match.
+function friendEntries(g,movie,u,ctx){
+ const m=scoreMatch(g,movie,u,ctx);
+ if(!movie||g.type!=='tv'||!g.tmdb_id||m.status==='ambiguous')return [m];
+ const scope=converterScope(g);
+ if(m.entry&&converterScope(m.entry)===scope)return [m];
+ const same=u.library.filter(x=>x.kind==='film'&&x.type==='tv'&&String(x.tmdb_id)===String(g.tmdb_id));
+ if(!same.length)return [m];
+ if(!scope||scope.includes('-')){
+  const [lo,hi]=scope?scope.split('-').map(Number):[1,Infinity];
+  const seasons=same.filter(x=>{const n=+converterScope(x);return n>=lo&&n<=hi});
+  if(seasons.length>1||(!m.entry&&seasons.length)){
+   if(new Set(seasons.map(converterScope)).size!==seasons.length)return [{status:'ambiguous'}];
+   return seasons.sort((a,b)=>+converterScope(a)- +converterScope(b)).map(entry=>({entry,status:'matched'}));
+  }
+ }
+ return m.entry?[m]:[{status:'related'}];
+}
+function converterRows(g,movie,ctx,peers,method){const targetValues=converterDistribution(ctx.own.library,movie,ctx.own.max);return [ctx.own,...peers.map(p=>({...p,max:peerMax(p),own:false}))].flatMap(u=>friendEntries(g,movie,u,ctx).map(match=>{if(match.status!=='matched')return {name:u.name,own:u.own,status:match.status};const entry=movie?match.entry:nativeGame(match.entry);const r=converterRating(entry,movie,entry.kind==="maxgame");return {name:u.name,own:u.own,scope:movie?scopeLabel(entry):'',status:r.score>0?'rated':'unrated',rating:r,...converterConvert(r,ctx.system,method,converterDistribution(u.library,movie,u.max),targetValues,u.own,entry,ctx.own.library)}}))}
 function converterSystemLabel(system){return ({game100:storageText('Игры · 100 баллов','Games · 100 points'),game10:storageText('Игры · 10 баллов','Games · 10 points'),film100:storageText('Кино · 100 баллов','Cinema · 100 points'),film10:storageText('Кино · 10 баллов','Cinema · 10 points')})[system]}
 function converterFormat(n,scale){return Number(n).toFixed(scale===100?0:1)}
 function converterDetailMarkup(detail){const t=storageText,fmt=v=>typeof v==='number'?Number(v.toFixed(2)).toString():esc(v),pair=a=>`${fmt(a[0])} → ${fmt(a[1])}`,labels=[t('Геймплей','Gameplay'),t('Аудио','Audio'),t('Визуал','Visual'),t('Сюжет','Story')];return `<details class="converter-detail"><summary>${t('Преобразование критериев','Criterion breakdown')}</summary><div class="converter-detail-grid">${detail.base.map((v,i)=>`<div><span>${labels[i]}</span><b>${fmt(v)} / 10</b></div>`).join('')}<div><span>Endgame</span><b>${pair(detail.end)}</b></div><div><span>OV</span><b>${pair(detail.ov)}</b></div></div>${typeof detail.end[0]==='string'?`<small>${t('Endgame','Endgame')}: ${detail.endCalibrated?t('медиана вашей шкалы','your median'):t('середина диапазона','range midpoint')} · OV: ${detail.ovCalibrated?t('медиана вашей шкалы','your median'):t('середина диапазона','range midpoint')}</small>`:''}</details>`}
 function openRatingConverter(parent,g,movie){if(!parent.open||!g||document.querySelector('.rating-converter[open]'))return;const epoch=peerSessionEpoch,ctx=converterContext(movie),scale=converterScale(ctx.system),t=storageText,ownLabel=t('Вы','You'),d=document.createElement('dialog');d.className='rating-converter';d.setAttribute('aria-labelledby','converter-title');d.dataset.localizedLabel='';let peers=peerLibraries.slice(),loading=true,failed=false,method=movie?(localStorage.getItem('xgame-convert-film-method:'+reportUser)==='percentile'?'percentile':'linear'):crossMethod;const coverUrl=typeof g.cover==='string'&&/^https?:\/\//i.test(g.cover)?g.cover:'';d.innerHTML=`<div class="converter-head"><div><span class="converter-eyebrow">XGAMEINDEX / ${t('ОЦЕНКИ','RATINGS')}</span><h2 id="converter-title">${t('Конвертер оценок','Rating converter')}</h2></div><button type="button" class="converter-close" data-close aria-label="${t('Закрыть','Close')}">×</button></div><div class="converter-titlebar">${coverUrl?`<img src="${esc(coverUrl)}" alt="" loading="lazy">`:''}<div><h3 data-custom-title>${esc(displayTitle(g))}</h3><p>${[g.year,movie?(g.type==='tv'?t('Сериал','TV series'):t('Фильм','Movie')):t('Игра','Game')].filter(Boolean).map(esc).join(' · ')}</p></div></div><div class="converter-scale"><span>${t('В вашей системе','Your rating system')}</span><strong>${converterSystemLabel(ctx.system)}</strong></div><div class="converter-method${movie?'':' converter-method-three'}" role="group" aria-label="${t('Метод конвертации','Conversion method')}"><button type="button" data-method="linear">${t('Пропорция','Proportional')}</button><button type="button" data-method="percentile">${t('Статистика','Statistical')}</button>${movie?'':`<button type="button" data-method="criteria">${t('По критериям','By criteria')}</button>`}</div><p class="converter-explain"></p><div class="converter-status" role="status"></div><div class="converter-rows"></div><footer class="converter-foot"><span>${t('Исходные оценки не изменяются.','Original ratings are never changed.')}</span><button type="button" data-refresh>${t('Обновить','Refresh')}</button></footer>`;
- const draw=()=>{if(!d.open||epoch!==peerSessionEpoch)return;for(const b of d.querySelectorAll('[data-method]')){const active=b.dataset.method===method;b.classList.toggle('active',active);b.setAttribute('aria-pressed',String(active))}d.querySelector('.converter-explain').textContent=method==='criteria'?t('Переносит 4 критерия и преобразует Endgame и OV. Бонус прохождений не переносится.','Transfers 4 criteria and maps Endgame and OV. Replay bonus is not transferred.'):method==='linear'?t('Перевод между шкалами без изменения относительного значения оценки.','Rescales the original rating without changing its relative value.'):t('Сопоставляет положение оценки в личных библиотеках. При недостатке данных — пропорциональный перевод.','Matches rating percentiles across libraries. Uses proportional conversion if data is insufficient.');d.querySelector('.converter-status').textContent=loading?t('Обновляем общие библиотеки…','Refreshing shared libraries…'):failed?t('Не удалось обновить библиотеки. Показаны доступные данные.','Could not refresh libraries. Showing available data.'):peers.length?'':t('Другие общие библиотеки недоступны.','No other shared libraries available.');d.querySelector('[data-refresh]').disabled=loading;const rows=converterRows(g,movie,ctx,peers,method);d.querySelector('.converter-rows').innerHTML=rows.map(row=>{const rated=row.status==='rated',n=rated?row.value/scale*100:0,color=rated?gameTier(n).color:'#858b96',mode=row.mode==='same'?t('Та же система','Same system'):row.mode==='criteria'?t('По критериям','By criteria'):row.mode==='criteria-fallback'?t('Не все критерии доступны · пропорция','Missing criteria · proportional'):row.mode==='fallback'?t('Мало данных · пропорция','Limited data · proportional'):row.mode==='percentile'?t('Статистическая','Statistical'):t('Пропорциональная','Proportional'),desc=rated?`${t('Исходная','Original')}: ${converterFormat(row.rating.score,row.rating.scale)} / ${row.rating.scale} · ${mode}`:row.status==='ambiguous'?t('Несколько совпадений — требуется уточнение','Multiple matches — needs clarification'):row.status==='unrated'?t('Есть в библиотеке · без оценки','In library · unrated'):t('Нет совпадения в библиотеке','No matching entry in library');return `<article class="converter-row" style="--converter-color:${color}"><div class="converter-row-head"><div class="converter-person">${window.XHub?.mark(row.name,row.own)||''}<strong data-custom-title>${esc(row.name)}</strong>${row.own?`<span class="converter-you">${ownLabel}</span>`:''}</div><div class="converter-value">${rated?converterFormat(row.value,scale):'—'}${rated?`<small> / ${scale}</small>`:''}</div></div><div class="converter-track"><i style="width:${rated?Math.max(0,Math.min(100,n)):0}%"></i></div><p>${desc}</p>${row.detail?converterDetailMarkup(row.detail):''}</article>`}).join('')};
+ const draw=()=>{if(!d.open||epoch!==peerSessionEpoch)return;for(const b of d.querySelectorAll('[data-method]')){const active=b.dataset.method===method;b.classList.toggle('active',active);b.setAttribute('aria-pressed',String(active))}d.querySelector('.converter-explain').textContent=method==='criteria'?t('Переносит 4 критерия и преобразует Endgame и OV. Бонус прохождений не переносится.','Transfers 4 criteria and maps Endgame and OV. Replay bonus is not transferred.'):method==='linear'?t('Перевод между шкалами без изменения относительного значения оценки.','Rescales the original rating without changing its relative value.'):t('Сопоставляет положение оценки в личных библиотеках. При недостатке данных — пропорциональный перевод.','Matches rating percentiles across libraries. Uses proportional conversion if data is insufficient.');d.querySelector('.converter-status').textContent=loading?t('Обновляем общие библиотеки…','Refreshing shared libraries…'):failed?t('Не удалось обновить библиотеки. Показаны доступные данные.','Could not refresh libraries. Showing available data.'):peers.length?'':t('Другие общие библиотеки недоступны.','No other shared libraries available.');d.querySelector('[data-refresh]').disabled=loading;const rows=converterRows(g,movie,ctx,peers,method);d.querySelector('.converter-rows').innerHTML=rows.map(row=>{const rated=row.status==='rated',n=rated?row.value/scale*100:0,color=rated?gameTier(n).color:'#858b96',mode=row.mode==='same'?t('Та же система','Same system'):row.mode==='criteria'?t('По критериям','By criteria'):row.mode==='criteria-fallback'?t('Не все критерии доступны · пропорция','Missing criteria · proportional'):row.mode==='fallback'?t('Мало данных · пропорция','Limited data · proportional'):row.mode==='percentile'?t('Статистическая','Statistical'):t('Пропорциональная','Proportional'),desc=rated?`${t('Исходная','Original')}: ${converterFormat(row.rating.score,row.rating.scale)} / ${row.rating.scale} · ${mode}`:row.status==='related'?t('Сериал есть, но оценка за другой сезон или период','Series found, different season or range'):row.status==='ambiguous'?t('Несколько совпадений — требуется уточнение','Multiple matches — needs clarification'):row.status==='unrated'?t('Есть в библиотеке · без оценки','In library · unrated'):t('Нет совпадения в библиотеке','No matching entry in library');return `<article class="converter-row" style="--converter-color:${color}"><div class="converter-row-head"><div class="converter-person">${window.XHub?.mark(row.name,row.own)||''}<strong data-custom-title>${esc(row.name)}</strong>${row.own?`<span class="converter-you">${ownLabel}</span>`:''}</div><div class="converter-value">${rated?converterFormat(row.value,scale):'—'}${rated?`<small> / ${scale}</small>`:''}</div></div><div class="converter-track"><i style="width:${rated?Math.max(0,Math.min(100,n)):0}%"></i></div><p>${row.scope?esc(row.scope)+' · ':''}${desc}</p>${row.detail?converterDetailMarkup(row.detail):''}</article>`}).join('')};
  const refresh=async()=>{loading=true;failed=false;draw();try{const fresh=await fetchPeers();if(!d.open||epoch!==peerSessionEpoch)return;peers=fresh}catch{failed=true}finally{loading=false;draw()}};d.querySelector('[data-close]').onclick=()=>d.close();d.querySelector('[data-refresh]').onclick=refresh;for(const b of d.querySelectorAll('[data-method]'))b.onclick=()=>{method=b.dataset.method;if(!movie)crossMethod=method;try{localStorage.setItem((movie?'xgame-convert-film-method:':'xgame-convert-method:')+reportUser,method)}catch{}draw()};d.addEventListener('click',e=>{if(e.target===d){const r=d.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)d.close()}});d.onclose=()=>{d.remove();if(parent.open&&epoch===peerSessionEpoch)parent.querySelector('[data-open-converter]')?.focus()};document.body.append(d);d.showModal();draw();refresh()}
 function showPeerScores(d,g,movie){d.querySelector('[data-peer-scores]')?.remove();d.querySelector('[data-open-converter]')?.remove();if(!g)return;const anchor=d.querySelector('.rank-center')||d.querySelector('.modalhead');if(!anchor)return;const button=document.createElement('button');button.type='button';button.className='converter-trigger';button.dataset.openConverter='';button.dataset.localizedLabel='';button.setAttribute('aria-haspopup','dialog');button.innerHTML=`<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="7" r="4"/><path d="M2 21v-2a7 6 0 0 1 14 0v2M16 4a4 4 0 0 1 0 7m2 3q4 1 4 7"/></svg>${storageText('Оценки друзей','Friends’ ratings')}`;button.onclick=()=>openFriendScores(d,g,movie);anchor.append(button)}
 
@@ -3155,15 +3234,15 @@ function openFriendScores(parent,g,movie){
  const list=d.querySelector('.fs-list'),status=d.querySelector('[role=status]');
  function draw(peers){
   const opened=new Set([...list.querySelectorAll('details[open]')].map(el=>el.dataset.key));
-  const rows=[ctx.own,...peers.map(p=>({...p,own:false,max:peerMax(p)}))].map(u=>{
-   const match=scoreMatch(g,movie,u,ctx),x=match.entry&&(movie?match.entry:nativeGame(match.entry));
+  const rows=[ctx.own,...peers.map(p=>({...p,own:false,max:peerMax(p)}))].flatMap(u=>friendEntries(g,movie,u,ctx).map(match=>{
+   const x=match.entry&&(movie?match.entry:nativeGame(match.entry));
    const r=x&&converterRating(x,movie,x.kind==='maxgame'),rated=r?.score>0;
-   const label=x?t('Без оценки','Unrated'):match.status==='ambiguous'?t('Несколько совпадений','Multiple matches'):t('Нет в библиотеке','Not in library');
-   const who=`<span class="fs-user">${window.XHub?.mark(u.name,u.own,true)||''}<strong>${esc(u.name)}</strong>${u.own?'<small>'+t('Вы','You')+'</small>':''}</span>`;
+   const label=x?t('Без оценки','Unrated'):match.status==='related'?t('Другой сезон или период','Different season or range'):match.status==='ambiguous'?t('Несколько совпадений','Multiple matches'):t('Нет в библиотеке','Not in library');
+   const who=`<span class="fs-user" style="flex-wrap:wrap">${window.XHub?.mark(u.name,u.own,true)||''}<strong>${esc(u.name)}</strong>${movie&&x?.type==='tv'?'<small>'+esc(scopeLabel(x))+'</small>':''}${u.own?'<small>'+t('Вы','You')+'</small>':''}</span>`;
    const line=who+(rated?`<b style="color:${indexPaint(r.score,r.scale)}">${converterFormat(r.score,r.scale)}<small> / ${r.scale}</small></b>`:`<small>${label}</small>`);
    const key=JSON.stringify([u.name,x?.id]);
    return {rank:rated?0:x?1:2,html:x?`<details data-key="${esc(key)}" ${opened.has(key)?'open':''}><summary>${line}</summary>${friendBreakdown(x,movie,r)}</details>`:`<div class="fs-missing">${line}</div>`};
-  });
+  }));
   list.innerHTML=rows.sort((a,b)=>a.rank-b.rank).map(r=>r.html).join('');
  }
  async function refresh(){
@@ -3183,3 +3262,5 @@ function openFriendScores(parent,g,movie){
  d.onclick=e=>{if(e.target!==d)return;const r=d.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)d.close()};
  document.body.append(d);draw(peerLibraries);d.showModal();refresh();
 }
+
+window.xgiAppBuild='3.4.2';
