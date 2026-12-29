@@ -2001,19 +2001,15 @@ dialog.friends-modal[open]{display:flex;flex-direction:column}
  -webkit-mask-image:linear-gradient(90deg,transparent,#000 29%);
  mask-image:linear-gradient(90deg,transparent,#000 29%);
 }
-:is(.xt-profile,.xg-pass)>.xg-star>img{
- width:clamp(52%,260cqh,66%);
- mask-image:linear-gradient(90deg,transparent,#000 24%);
- -webkit-mask-image:linear-gradient(90deg,transparent,#000 24%);
-}
+
 .xg-shot:after{background:linear-gradient(0deg,#07121f1c,transparent 34%)}
 .xg-thumb>.xg-shot>img{width:100%;mask-image:none;-webkit-mask-image:none}
-.xg-thumb>.xg-star>img{width:82%;left:auto;mask-image:linear-gradient(90deg,transparent,#000 20%)}
+
 .xg-pass:has(>.xg-art) .xg-sign>.xg-title{white-space:normal;overflow-wrap:anywhere;line-height:1.25}
 @container(max-width:590px){
  .xg-pass:has(>.xg-art)::after{background:linear-gradient(90deg,#0b131ffa,#0b131fd9 36%,#0b131f77 54%,transparent 75%)}
  .xg-pass>.xg-shot>img{width:66%}
- .xg-pass>.xg-star>img{width:56%}
+ 
 }
 @container(max-width:410px){
  .xg-pass:has(>.xg-art)>.xg-art{grid-row:1;grid-column:1/-1;height:clamp(84px,29cqw,120px)}
@@ -2041,3 +2037,23 @@ dialog.friends-modal[open]{display:flex;flex-direction:column}
  .xg-pass>.xg-shot[data-fallback="sig_dice"]>img{mask-image:none;-webkit-mask-image:none}
 }
 :is(.xt-profile,.xg-pass)>.xg-scene{transform:none}
+/* Let the scene keep its aspect ratio. Position the head independently of card width. */
+:is(.xt-profile,.xg-pass,.xg-thumb)>.xg-shot.xg-star::before{
+ content:"";display:block;position:absolute;inset:-12%;
+ background:var(--still) var(--head) 42%/cover no-repeat;
+ filter:blur(20px) brightness(.72);
+}
+:is(.xt-profile,.xg-pass,.xg-thumb)>.xg-shot.xg-star>img{
+ inset:var(--top) auto auto var(--anchor,74%);width:auto;height:var(--zoom);max-height:none;
+ transform:translateX(calc(0% - var(--head)));
+ -webkit-mask-image:linear-gradient(90deg,transparent,#000 17% 83%,transparent);
+ mask-image:linear-gradient(90deg,transparent,#000 17% 83%,transparent);
+}
+.xg-thumb>.xg-star{--anchor:50%}
+@container(max-width:590px){.xg-pass>.xg-star{--anchor:78%}}
+@container(max-width:410px){
+ .xg-pass>.xg-art.xg-star{--anchor:50%;mask-image:linear-gradient(#000 82%,transparent);-webkit-mask-image:linear-gradient(#000 82%,transparent)}
+}
+@media(max-width:1000px){
+ .xt-profile>.xg-art.xg-star{--anchor:50%;mask-image:linear-gradient(#000 82%,transparent);-webkit-mask-image:linear-gradient(#000 82%,transparent)}
+}
