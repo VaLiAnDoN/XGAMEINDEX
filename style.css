@@ -814,3 +814,32 @@ dialog.xgi-editor .peer-tools button[aria-pressed=true]{color:#b6ef91;background
 dialog.xgi-editor .peer-tools .peer-add{color:var(--x-accent)}
 .peer-tools small{grid-column:1/-1;color:#b5c1cf;text-align:center;font-size:11px}
 .peer-tools small:empty{display:none}
+
+/* Fit whole neighbours to the actual space beside the current score. */
+dialog.xgi-editor .rank-side{container-type:inline-size;max-width:354px}
+dialog.xgi-editor :is(#rank-lower,#rank-higher) .compare-strip{
+  mask-image:none;scroll-snap-type:x mandatory;gap:8px
+}
+dialog.xgi-editor .rank-track .compare-tile:is(.cinema-neighbor,div){
+  flex-basis:100%;scroll-snap-align:start
+}
+@container (min-width:244px){
+  dialog.xgi-editor .rank-track .compare-tile:is(.cinema-neighbor,div):not(:only-child){
+    flex-basis:calc(50% - 4px)
+  }
+}
+dialog.xgi-editor .editor-rating-tools.peer-tools{
+  grid-template-columns:repeat(var(--tool-count),minmax(0,144px))
+}
+@media(min-width:601px){
+  dialog.xgi-editor .live-total{grid-template-columns:minmax(0,1fr) clamp(136px,18%,164px) minmax(0,1fr)}
+  dialog.xgi-editor .rank-center strong{font-size:clamp(33px,4.4vw,48px);line-height:1.05}
+  dialog.xgi-editor .rank-side>small{font-size:12px;margin-bottom:2px}
+}
+@media(max-width:600px){
+  dialog.xgi-editor .rank-side>small{font-size:10px;margin-bottom:3px}
+  dialog.xgi-editor .rank-center strong{font-size:33px;line-height:1.05}
+}
+@media(pointer:fine){
+  dialog.xgi-editor :is(#rank-lower,#rank-higher) .compare-strip:active{scroll-snap-type:none}
+}
