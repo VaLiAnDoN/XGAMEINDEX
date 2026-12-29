@@ -687,7 +687,7 @@ const XTrophies = (() => {
     if (!gate) return "";
     if (typeof gate === "number") return t("Уровень ", "Level ") + gate;
     if(typeof gate==="object")return themeHint(mine(),row);
-    const a = P.byId.get(gate);
+    const a = mine()?.awards.get(gate)?.a || P.byId.get(gate);
     if (row[3] != null && a?.cat === 7)
       return t("Оценить одну игру серии", "Rate a game in this series");
     return name(a);
@@ -838,7 +838,7 @@ const XTrophies = (() => {
   }
   function badgeStrip(u, p) {
     const slots = p.pins.map((id) => {
-      const a = P.byId.get(id);
+      const a = u.awards.get(id)?.a || P.byId.get(id);
       return btn(
         "libAward",
         T.badge(a, secret(a)),
@@ -978,7 +978,7 @@ const XTrophies = (() => {
     const e = shown.shift();
     if (!model?.feed.some((f) => f.id === e.id)) return pop();
     const u = user(e.user),
-      a = P.byId.get(e.aid);
+      a = u?.awards.get(e.aid)?.a || P.byId.get(e.aid);
     if (u) {
       effect();
       toast(
@@ -1411,7 +1411,7 @@ const XTrophies = (() => {
         " XP"
       : t("Максимальный уровень", "Level cap reached");
     const slots = Array.from({ length: 3 }, (_, i) => {
-      const a = P.byId.get(p.pins[i]);
+      const a = u.awards.get(p.pins[i])?.a;
       return a
         ? btn(
             "info",
@@ -1784,6 +1784,7 @@ const XTrophies = (() => {
  <p>${t("Уровни зависят от действующих наград. Через 5 минут после правки условия проверяются заново. Потеря награды снимает её с витрины и уменьшает XP.", "Levels depend on current awards. Conditions are checked 5 minutes after an edit. Losing an award removes it from your showcase and reduces XP.")}</p>
  <div class="xt-matrix">${P.RARITIES.map((k, i) => '<span class="xt-' + k + '">' + L(P.rarities[i]) + " · " + P.XP[k] + " XP</span>").join("")}</div>
  <p>${t("Сравнения идут в десятых. Для разных игровых шкал переводим критерии в систему с коэффициентами. Если критериев не хватает, используем итоговую оценку. Сходство равно 100% минус средний разрыв по стобалльной шкале.", "We compare in tenths. Mixed game scales use the coefficient-based converter when all criteria are available, otherwise the final score. Similarity is 100% minus the mean gap out of 100.")}</p>
+ <p>${t("При простой шкале у 33 игровых наград есть другие условия. Учитываются только игры с общей оценкой. За каждую награду XP начисляется один раз, даже если выполнены оба условия.","With overall ratings, 33 game awards have alternate goals. Only games rated in that mode count toward those goals. Each award pays XP once, even if both goals are met.")}</p>
  <p>${t("Основные критерии — сюжет, геймплей, визуал и аудио. Максимум впечатления и эндгейма — S или корона, на десятибалльной шкале — 10.", "Core scores cover story, gameplay, visuals and audio. Max impression and endgame mean S or crown, or 10 on a ten-point scale.")}</p>
  `);
     d.querySelector("[data-privacy-retry]").onclick=()=>requestPrivacy(d);
@@ -1870,7 +1871,7 @@ const XTrophies = (() => {
   }
   function post(e) {
     const u = user(e.user),
-      a = P.byId.get(e.aid),
+      a = u?.awards.get(e.aid)?.a || P.byId.get(e.aid),
       entries = data.social.filter((x) => x.event === e.id),
       notes = entries.filter((x) => x.body),
       readAt = Date.parse(me().seen) || 0;
@@ -2240,7 +2241,7 @@ const XTrophies = (() => {
                 .map((key, i) =>
                   btn(
                     "replace",
-                    H(name(P.byId.get(key))),
+                    H(name(u.awards.get(key)?.a || P.byId.get(key))),
                     "xt-more",
                     'data-id="' + id + '" data-pos="' + i + '"',
                   ),

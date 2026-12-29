@@ -21,7 +21,7 @@ const XProgress = (() => {
   ];
   const categories = [
     "Коллекция|Collection",
-    "Критерии игр|Game criteria",
+    "Игровые оценки|Game ratings",
     "Оценки и вкусы|Ratings & taste",
     "Жанры и темы|Genres & themes",
     "Люди и эпохи|People & eras",
@@ -1210,6 +1210,7 @@ lions;20;Lionsgate;Врата Голливуда|Gates of Hollywood;🦁;lions ?
       key: base + ":" + season,
       season,
       prefix,
+      catalogNames: names,
       titles: converterTitles(g, film),
       r,
       score,
@@ -1437,13 +1438,22 @@ lions;20;Lionsgate;Врата Голливуда|Gates of Hollywood;🦁;lions ?
       const awards = new Map();
       let xp = 0,
         unlocked = 0;
-      for (const a of defs) {
-        const value = a.fn(s),
-          x = Array.isArray(value)
+      const simple=s.games.filter(x=>x.ten&&x.g.type==="simple");
+      for (const base of defs) {
+        let a=base;
+        const value = a.fn(s);
+        let x = Array.isArray(value)
             ? { v: value.length, items: value }
             : typeof value === "number"
               ? { v: value }
               : value;
+        const alt=simple.length&&simpleRoutes.get(a.id);
+        if(alt&&!level(a,x)){
+          const items=alt.fn(simple);
+          if(simple.length===s.games.length||items.length>=alt.target||items.length/alt.target>x.v/a.target){
+            a=alt;x={v:items.length,items};
+          }
+        }
         const earned = level(a, x);
         unlocked += earned;
         xp += reward(a, earned);
@@ -1461,8 +1471,148 @@ lions;20;Lionsgate;Врата Голливуда|Gates of Hollywood;🦁;lions ?
       };
     });
   }
-  if (defs.length !== 260 || titles.length !== 50)
-    throw Error("XGI catalogue length " + defs.length);
+  // Catalogue expansion. Work only with the already rated, deduplicated facts.
+  const simpleRoutes = new Map();
+  function expandCatalogue(){
+    const baseCount=defs.length;
+    const distinct=(xs,fn,n=1)=>Array.from(group(xs,fn).values()).filter(rows=>rows.length>=n).map(rows=>rows[0]);
+    const years=x=>x.year>0?[x.year]:[];
+    const decades=x=>x.year>0?[Math.floor(x.year/10)]:[];
+    const strong=x=>x.tier==='S'||x.tier==='A';
+
+    const memo=new WeakMap();
+    function cinema(s){
+      if(memo.has(s))return memo.get(s);
+      const films=s.movies, tv=s.all.filter(x=>x.tv);
+      const cast=group(films,x=>x.actors),dirs=group(films,x=>x.dirs);
+      const shows=Array.from(group(tv,x=>[x.base]).values());
+      const c={films,tv,cast,dirs,shows};
+      memo.set(s,c);return c;
+    }
+    function add(id,cat,n,d,xp,goal,ico,fn){
+      def('cine_'+id,cat,n,d,xp,goal,ico,s=>fn(cinema(s)),{film:true});
+    }
+    // People: 15 awards, 440 XP. Repeated credits within a film only count once.
+    function people(id,n,actors,min,goal,xp){
+      const d=actors?'Актёры с '+min+' и более фильмами · '+goal+'|Actors with at least '+min+' films · '+goal:
+        'Режиссёры с '+min+' и более фильмами · '+goal+'|Directors with at least '+min+' films · '+goal;
+      add(id,4,n,d,xp,goal,actors?'team':'film',c=>[...(actors?c.cast:c.dirs).values()].filter(v=>v.length>=min).map(v=>v[0]));
+    }
+    people('casting','Кастинг открыт|Open Casting',true,2,15,20);
+    people('face','Где-то я тебя видел|You Look Familiar',true,3,60,20);
+    people('union','Профсоюз звёзд|All-Star Union',true,5,65,40);
+    people('six','Шесть рукопожатий|Six Degrees of Cinema',true,6,1,20);
+    people('regulars','Снова весь состав|Getting the Band Back Together',true,8,25,40);
+    people('agent','Ваш агент звонил|Your Agent Called',true,10,20,40);
+    people('cameo','Камео длиною в жизнь|Career Cameo',true,15,1,40);
+    people('take','Дубль два|Take Two',false,2,5,20);
+    people('chairs','Режиссёрских кресел не хватило|Bring More Director’s Chairs',false,3,10,20);
+    people('club','Закрытый показ|Private Screening',false,4,12,40);
+    people('cut','Кто дал им финальный монтаж?|Who Gave Them Final Cut?',false,5,12,40);
+    add('credits',4,'Титры до утра|Credits Till Dawn','500 разных актёров в фильмах|500 distinct actors in films',20,500,'book',c=>[...c.cast.values()].map(xs=>xs[0]));
+    add('school',4,'Киношкола на дому|Home Film School','100 разных режиссёров фильмов|100 distinct film directors',20,100,'quill',c=>[...c.dirs.values()].map(xs=>xs[0]));
+    add('chameleon',4,'Мастер перевоплощения|Method Actor','Один актёр в фильмах десяти разных лет выпуска|One actor in films from ten different release years',20,10,'mask',c=>[...c.cast.values()].reduce((best,xs)=>{if(xs.length<=best.length)return best;const unique=distinct(xs,years);return unique.length>best.length?unique:best},[]));
+    add('muse',4,'Снимаюсь только у тебя|Creative Accomplices','Один актёр и один режиссёр вместе в 6 фильмах|The same actor and director in 6 films',40,6,'twin',c=>[...c.dirs.values()].reduce((best,xs)=>{if(xs.length<=best.length)return best;const pair=most(xs,x=>x.actors);return pair.length>best.length?pair:best},[]));
+    // Franchise names are matched at word boundaries, with IDs for irregular titles.
+    const franchises=[
+      ['arrakis','Пряность должна течь|The Spice Must Flow','Дюна|Dune',2,'moon',/^(?:dune|дюна)(?:$| (?:part|часть|2|3)(?: |$))/, [438631,693134,1170608]],
+      ['pandora','Я тебя вижу|I See You','Аватар|Avatar',2,'leaf',/^(?:avatar|аватар)(?:$| (?:the way of water|fire and ash|путь воды|пламя и пепел|огонь и пепел)$)/,[19995,76600,83533]],
+      ['blanc','Пончик внутри пончика|A Doughnut Within a Doughnut','Достать ножи|Knives Out',3,'clue',/^(?:достать ножи|knives out|glass onion|wake up dead man a knives out mystery)(?: |$)/,[546554,661374,812583]],
+      ['trek','Живи долго и процветай|Live Long and Prosper','Звёздный путь|Star Trek',3,'ship',/^(?:star trek|стартрек|звездный путь)(?: |$)/,[54138,13475,188927]],
+      ['trick','Следи за руками|Watch Closely','Иллюзия обмана|Now You See Me',3,'ace',/^(?:иллюзия обмана|now you see me)(?: |$)/,[75656,291805,425274]],
+      ['delorean','88 миль в час|88 Miles per Hour','Назад в будущее|Back to the Future',3,'clock',/^(?:назад в будущее|back to the future)(?:$| (?:part |часть )?(?:ii|iii|2|3)$)/],
+      ['replicant','Слёзы под дождём|Tears in Rain','Бегущий по лезвию|Blade Runner',2,'eye',/^(?:blade runner|бегущий по лезвию)(?: 2049)?$/],
+      ['groot','Я есть Грут|I Am Groot','Стражи Галактики|Guardians of the Galaxy',3,'music',/^(?:guardians of the galaxy|стражи галактики)(?:$| (?:vol |часть )?[23]$)/],
+      ['stark','В пещере! Из металлолома!|In a Cave! With a Box of Scraps!','Железный человек|Iron Man',3,'bot',/^(?:iron man|железный человек)(?: [23])?$/],
+      ['panda','Секретного ингредиента нет|There Is No Secret Ingredient','Кунг-фу Панда|Kung Fu Panda',3,'leaf',/^(?:kung fu panda|кунг ?фу панда)(?: [234])?$/]
+    ];
+    for(const [id,n,label,goal,ico,re,ids=[]] of franchises){
+      const [ru,en]=label.split('|');
+      add(id,8,n,ru+' · фильмов — '+goal+'|'+en+' · '+goal+' films',40,goal,ico,c=>c.films.filter(x=>ids.includes(+x.raw)||x.catalogNames.some(v=>re.test(v))));
+    }
+    // TV: count series once, even when the library has a card per season.
+    const show=(id,n,d,goal,xp,fn)=>add(id,0,n,d,xp,goal,'tv',fn);
+    const seriesWhere=test=>c=>c.shows.map(xs=>xs.find(test)).filter(Boolean);
+    const seasons=xs=>distinct(xs,x=>x.season && +x.season>0?[x.season]:[]);
+    show('again','Заставку знаю наизусть|I Know the Intro by Heart','Пересмотреть 3 разных сериала или по сезону каждого|Rewatch at least one season or entry in 3 series',3,20,seriesWhere(x=>x.runs>=2));
+    show('reruns','Синдикация|Now in Syndication','Пересмотреть 20 разных сериалов или по сезону каждого|Rewatch at least one season or entry in 20 series',20,40,seriesWhere(x=>x.runs>=2));
+    show('pilot','Пилот зашёл|Sold on the Pilot','5 разных сериалов с оценкой A или S хотя бы у одной записи|5 distinct series with an A or S entry',5,20,seriesWhere(strong));
+    show('emmy','Эмми в студию|And the Emmy Goes To…','5 разных сериалов с оценкой S хотя бы у одной записи|5 distinct series with an S entry',5,40,seriesWhere(x=>x.tier==='S'));
+    show('sequel','Рекап не нужен|Skip Recap','Оценить 3 разных пронумерованных сезона одного сериала|Rate 3 numbered seasons of one show',3,20,c=>bestSet(c.shows.map(seasons)));
+    show('parallel','Смотрю параллельно|Meanwhile, on Another Channel','По 2 пронумерованных сезона у 8 сериалов|2 numbered seasons each in 8 series',8,20,c=>c.shows.map(seasons).filter(xs=>xs.length>=2).map(xs=>xs[0]));
+    show('channels','Щёлкаю каналы|Channel Surfing','10 разных жанров у сериалов|10 genres across series',10,20,c=>distinct(c.tv,x=>x.genres));
+    show('vhs','Раньше по телевизору|Back on Broadcast','Сериалы из 4 десятилетий по году выхода записи|Series entries from 4 decades',4,20,c=>distinct(c.tv,decades));
+    show('lineup','Плотная сетка вещания|Prime Time','5 разных сериалов одного года выхода|5 different series released in one year',5,20,c=>bestSet([...group(c.tv,years).values()].map(xs=>distinct(xs,x=>[x.base]))));
+    show('theme','Любимый канал|Favourite Channel','20 разных сериалов одного жанра|20 different series in one genre',20,20,c=>bestSet([...group(c.tv,x=>x.genres).values()].map(xs=>distinct(xs,x=>[x.base]))));
+    const genres=[
+      ['action','Каскадёр в отпуске|Stunt Double on Holiday',40,'Боевик|Action','shield','action боевик'],
+      ['crime','У меня алиби|I Have an Alibi',20,'Криминал|Crime','clue','crime криминал'],
+      ['cartoon','Это вообще-то для взрослых|Animation Is for Grown-Ups',10,'Анимация|Animation','cat','animation мультфильм анимация'],
+      ['romance','До аэропорта успеем|Race to the Airport',8,'Мелодрама|Romance','heart','romance мелодрама романтика'],
+      ['family','Можно с родителями|Bring the Parents',8,'Семейный|Family','team','family семейный'],
+      ['history','Учил историю по фильмам|My History Teacher Was a Movie',15,'История|History','book','history historical исторический история'],
+      ['bio','Он ещё и существовал?|Wait, They Were Real?',8,'Биография|Biography','quill','biography biopic биография'],
+      ['warfilm','До последнего кадра|To the Last Frame',15,'Военный|War','helm','war военный война'],
+      ['sport','Тренировочный монтаж|Training Montage',6,'Спорт|Sport','medal','sports sport спорт'],
+      ['heist','Всё шло по плану|Just as Planned',12,'Ограбление|Heist','ace','heist ограбление']
+    ];
+    for(const [id,n,goal,label,ico,keys] of genres){
+      const [ru,en]=label.split('|'),tags=new Set(keys.split(' '));
+      add(id,3,n,ru+' · фильмов — '+goal+'|'+en+' · '+goal+' films',20,goal,ico,c=>c.films.filter(x=>x.tags.some(t=>tags.has(t))));
+    }
+    add('repeat',2,'Прокатчик в плюсе|Box Office Regular','Пересмотреть 5 фильмов с оценкой A или S|Rewatch 5 films rated A or S',20,5,'repeat',c=>c.films.filter(x=>strong(x)&&x.runs>=2));
+    add('vintage',2,'Хорошо выдержано|Aged Like Fine Cinema','10 фильмов до 2000 года с оценкой A или S|10 pre-2000 films rated A or S',20,10,'clock',c=>c.films.filter(x=>x.year>0&&x.year<2000&&strong(x)));
+    add('marathon',2,'Урожайный год|A Vintage Year','10 фильмов одного года с оценкой A или S|10 films from one year rated A or S',20,10,'ticket',c=>most(c.films.filter(strong),years));
+    add('fandom',2,'Только в его исполнении|Nobody Else Could Play It','5 фильмов с одним актёром и оценкой S|5 S-rated films with one actor',40,5,'star',c=>most(c.films.filter(x=>x.tier==='S'),x=>x.actors));
+    add('retrospective',2,'Ретроспектива на диване|Sofa Retrospective','Пересмотреть 4 фильма одного режиссёра|Rewatch 4 films by one director',40,4,'film',c=>most(c.films.filter(x=>x.runs>=2),x=>x.dirs));
+
+    // Each alternate route shares one ID, cosmetic unlock and XP payout with its original.
+    function alt(id,n,d,target,fn,ico='pad'){
+      const base=byId.get(id);
+      if(!base||base.cat!==1||simpleRoutes.has(id))throw Error(id);
+      const [ru,en]=d.split('|');
+      simpleRoutes.set(id,{...base,n,d:'Общая оценка · '+ru+'|Overall rating · '+en,target,fn,ico,alt:true});
+    }
+    const score=(a,b=10)=>xs=>xs.filter(x=>x.r.score>=a&&x.r.score<=b);
+    alt('cold','Не мой жанр|Not My Genre','10 игр ниже 6|10 games below 6',10,score(0,5.9),'ice');
+    alt('against','А я всё равно вернулся|Back Despite Everything','Повторно пройти игру с оценкой ниже 6|Replay a game rated below 6',1,xs=>xs.filter(x=>x.r.score<6&&x.runs>=2),'repeat');
+    alt('graphics','Графика не устарела|Still Looks Good','5 игр до 2010 года с оценкой от 8|5 pre-2010 games rated 8+',5,xs=>xs.filter(x=>x.year>0&&x.year<2010&&x.r.score>=8),'eye');
+    alt('ost','Мой хит-парад|My Greatest Hits','3 игры одного года с оценкой от 8,5|3 games from one year rated 8.5+',3,xs=>most(score(8.5)(xs),years),'music');
+    alt('cinematic','Вместо кинотеатра|Better Than Movie Night','10 приключенческих игр с оценкой от 8|10 adventure games rated 8+',10,xs=>score(8)(xs).filter(x=>x.tags.some(k=>['adventure','actionadventure','приключения'].includes(k))),'film');
+    alt('skip','Пропускать не буду|Unskippable','Повторно пройти 3 игры с оценкой от 9|Replay 3 games rated 9+',3,xs=>score(9)(xs).filter(x=>x.runs>=2));
+    alt('why','Разброс мнений|Mixed Reviews','10 игр с оценками от 6 до 6,9|10 games rated 6 to 6.9',10,score(6,6.9),'question');
+    alt('balance','Попал в десятую|Down to a Decimal','5 разных игр с одной оценкой до десятых|5 games sharing the same score to one decimal',5,xs=>most(xs,x=>[x.r.score]),'scale');
+    alt('aces','Каре из хитов|Four of a Kind','4 игры одного разработчика с оценкой от 8|4 games by one developer rated 8+',4,xs=>most(score(8)(xs),x=>x.dev),'ace');
+    alt('flawless','Стабильно хороши|Consistently Good','10 игр одного жанра с оценкой от 8,5|10 games in one genre rated 8.5+',10,xs=>most(score(8.5)(xs),x=>x.genres),'medal');
+    alt('eyes','Видал и получше|I’ve Seen Better','3 игры ниже 5|3 games below 5',3,score(0,4.9),'eye');
+    alt('mute','Без комментариев|No Comment','5 игр с оценкой от 5 до 5,9|5 games rated 5 to 5.9',5,score(5,5.9),'mute');
+    alt('daily','Снова на старте|Back to the Start','Пройти 5 игр минимум по 3 раза|Play through 5 games at least 3 times each',5,xs=>xs.filter(x=>x.runs>=3),'clock');
+    alt('void','Между релизами|Between Releases','Игры из 10 разных лет выпуска|Games released in 10 different years',10,xs=>distinct(xs,years),'moon');
+    alt('almost','Без одной десятой|One Tenth Short','3 игры с оценкой от 9,5|3 games rated 9.5+',3,score(9.5),'star');
+    alt('hooked','Опять до рассвета|Up Till Dawn Again','20 игр с оценкой от 8,5|20 games rated 8.5+',20,score(8.5),'heart');
+    alt('beyond','Зал игровой славы|Gaming Hall of Fame','10 игр с оценкой от 9,5|10 games rated 9.5+',10,score(9.5),'crown');
+    const tracks=[
+      ['s','Игры с оценкой от 8|Games rated 8+',score(8),'На полку избранного|On the Favourites Shelf','Список рекомендаций|My Shortlist','Высокая планка|All Killer, No Filler','Библиотека хитов|Library of Hits'],
+      ['v','Разные разработчики в оценённых играх|Distinct developers represented',xs=>distinct(xs,x=>x.dev),'Первые знакомства|Introductions','Студийный тур|Studio Tour','В гостях у разработчиков|Visiting the Devs','Связи в индустрии|Industry Connections'],
+      ['a','Повторно пройденные игры с оценкой от 7|Replayed games rated 7+',xs=>score(7)(xs).filter(x=>x.runs>=2),'На бис|Encore','Поставь ещё раз|Play It Again','Уже знаю наизусть|I Know This by Heart','Вечный репит|Infinite Replay'],
+      ['p','Игры с оценкой от 9|Games rated 9+',score(9),'Девятый вал|Cloud Nine','Десятка фаворитов|Top Ten','Любимчиков много не бывает|Never Too Many Favourites','Высшая лига|Major League']
+    ];
+    for(const [key,d,fn,...names] of tracks)[5,10,15,20].forEach((n,i)=>{
+      const id='core'+key+n;
+      alt(id,names[i],d.split('|').map(v=>v+' · '+n).join('|'),n,fn,byId.get(id).ico);
+    });
+    const added=defs.slice(baseCount);
+    if(added.length!==50||added.reduce((sum,a)=>sum+xpAt(a),0)!==1420||simpleRoutes.size!==33)throw Error('Unbalanced catalogue');
+  }
+  if (defs.length !== 260 || titles.length !== 50) throw Error('Invalid base catalogue');
+  try { expandCatalogue(); }
+  catch(error){
+    for(const a of defs.splice(260))byId.delete(a.id);
+    simpleRoutes.clear();
+    console.error('Optional achievements disabled',error);
+  }
+
+
   // Rebuild a short activity timeline from committed edits. Old ratings are only
   // used as evidence for replays. No XP, badges or level numbers are client-writable.
   const WAIT = 300000;
