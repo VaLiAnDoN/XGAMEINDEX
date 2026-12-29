@@ -760,15 +760,16 @@ const XTrophies = (() => {
     if(e.target?.matches?.('.xg-shot>img')){const wrap=e.target.parentElement;wrap.classList.add('xg-failed');wrap.innerHTML=art(wrap.dataset.fallback)}
   },true);
   const patternCache = new Map();
+  const castFocus={"500": [50, 32], "8691": [50, 32], "16828": [50, 32], "73457": [60, 32], "103": [50, 32], "1892": [50, 45], "3223": [50, 43], "12835": [50, 32], "1245": [50, 24], "11108": [50, 35], "17604": [60, 20], "2231": [50, 32], "8169": [70, 35], "3895": [50, 28], "933238": [50, 32], "505710": [63, 32], "1136406": [50, 34], "17647": [73, 32], "8784": [66, 20], "30614": [54, 32], "1373737": [50, 36], "83854": [50, 32], "192": [50, 32], "543530": [50, 32], "74568": [50, 30], "10182": [50, 47], "6968": [68, 24], "131": [70, 32], "3894": [50, 32], "25072": [50, 30], "543261": [45, 32], "287": [50, 32], "2": [50, 38], "15277": [50, 32], "53650": [50, 32], "938": [50, 32], "8171": [50, 32], "22123": [50, 32], "11288": [50, 26], "1640": [50, 32], "16851": [50, 32], "71580": [50, 32], "60898": [50, 32], "1896": [50, 32], "22226": [50, 32], "72129": [38, 32], "18918": [50, 30], "8167": [50, 32], "61697": [50, 32], "6162": [33, 29], "1190668": [42, 32], "3810": [50, 32], "976": [50, 32], "90633": [50, 32], "19498": [65, 32], "12052": [50, 32], "17605": [57, 24], "17838": [40, 32], "91606": [50, 38], "550843": [50, 32], "62064": [50, 32], "60073": [50, 28], "2975": [50, 34], "57755": [50, 32], "51329": [50, 29], "10859": [50, 22], "6885": [50, 32], "224513": [50, 36], "117642": [50, 32], "27319": [50, 32], "6384": [50, 39], "6193": [50, 40], "1813": [68, 32], "5293": [50, 32], "3": [50, 42], "4587": [50, 28], "524": [50, 32], "10297": [47, 43], "54693": [50, 32], "2037": [50, 35], "1893": [50, 32], "37625": [50, 32], "112": [50, 32], "1253360": [50, 32], "2963": [50, 25], "1019": [44, 30], "114": [50, 32], "172069": [56, 22], "6856": [65, 32], "5469": [50, 37]};
   function art(k,thumb=false) {
     if(stars.has(k)){
-      const attrs=`src="actors/${stars.get(k).id}.webp" alt="" decoding="async" ${thumb?'loading="lazy"':''}`;
-      return `<span class="xg-art xg-shot xg-star" aria-hidden="true" data-fallback="terrain"><img class="xg-halo" ${attrs}><img class="xg-face" ${attrs}></span>`;
+      const {id}=stars.get(k),[x,y]=castFocus[id];
+      return `<span class="xg-art xg-shot xg-star" aria-hidden="true" data-fallback="terrain" style="--still:url(actors/scene-${id}.webp)"><img src="actors/scene-${id}.webp" alt="" decoding="async" ${thumb?'loading="lazy"':''} style="object-position:${x}% ${y}%"></span>`;
     }
     const pic=photoMap.get(k);
     if(pic){
       const fallback=pic.motif?pic.motif.id:"terrain";
-      return `<span class="xg-art xg-shot" aria-hidden="true" data-fallback="${fallback}" style="--photo-limit:${widePhotos.has(pic.key)?310:230}cqh;--accent:${pic.motif?.color||'#89acde'}"><img alt="" ${thumb?'loading="lazy"':''} decoding="async" src="panoramas/${pic.key}.webp" style="object-position:${pic.key==='dice'?10:55}% ${pic.y}%"></span>`;
+      return `<span class="xg-art xg-shot" aria-hidden="true" data-fallback="${fallback}" style="--still:url(panoramas/${pic.key}.webp);--span:${pic.key==="dice"?55:widePhotos.has(pic.key)?70:76}%;--accent:${pic.motif?.color||'#89acde'}"><img alt="" ${thumb?'loading="lazy"':''} decoding="async" src="panoramas/${pic.key}.webp" style="object-position:${pic.key==='dice'?10:55}% ${pic.y}%"></span>`;
     }
     const row = banners.find((r) => r[0] === k);
     if (!row || k === "off") return "";
