@@ -1432,8 +1432,8 @@ function peerActions(d,g,movie){
    const b=document.createElement('button');b.type='button';b.dataset.peerAction=key;b.textContent=title;row.append(b);return b;
  };
  const add=button('add',mine?t('Открыть мою карточку','Open my entry'):t('＋ Добавить к себе','＋ Add to my library'));
- add.className='primary';
- d.querySelector('.modalhead').after(row);
+ add.className='peer-add';
+ d.querySelector('.live-total').append(row);
  d.addEventListener('close',()=>row.remove(),{once:true});
  add.onclick=()=>{
    if(!current()||busy||!ratingReady)return;
@@ -2911,8 +2911,19 @@ function layoutEditor232(d,f,movie){
    const syncLookup=()=>{refreshTitle();lookupResults.parentElement.classList.toggle('lookup-empty',!lookupResults.childNodes.length&&!lookupResults.parentElement.querySelector('button'))};
    syncLookup();new MutationObserver(syncLookup).observe(lookupResults,{childList:true,subtree:true,characterData:true});
  }
- const tools=document.createElement('div');tools.className='editor-rating-tools';rank.append(tools);
- const converter=rank.querySelector('[data-open-converter]');if(converter)tools.append(converter);
+ const tools=rank.querySelector('.peer-tools')||document.createElement('div');
+ tools.classList.add('editor-rating-tools');rank.append(tools);
+ // Game headers include a Steam link. Keep the pinned score below the actual header.
+ {
+   const align=()=>{
+     const offset=parseFloat(getComputedStyle(head).top)||0;
+     rank.style.setProperty('--score-top',Math.ceil(head.getBoundingClientRect().height+offset)+'px');
+   };
+   align();
+   const observer=new ResizeObserver(align);observer.observe(head);
+   d.addEventListener('close',()=>observer.disconnect(),{once:true});
+ }
+ const converter=rank.querySelector('[data-open-converter]');if(converter)tools.prepend(converter);
  const classify=fields.querySelector('.card-ai');
  if(classify){
   const b=classify.querySelector('button'),status=classify.querySelector('span');b.setAttribute('aria-label',t('Классифицировать с ИИ','Classify with AI'));
@@ -3359,4 +3370,4 @@ function openFriendScores(parent,g,movie){
  document.body.append(d);draw(peerLibraries);d.showModal();refresh();
 }
 
-window.xgiAppBuild='3.4.3';
+window.xgiAppBuild='3.4.4';

@@ -807,8 +807,10 @@ dialog.xgi-editor:has(>.xg-ref.xr-small:not([hidden])){padding-bottom:50dvh}
   #tools > select { min-width: 0; text-overflow: ellipsis; }
 }
 
-.peer-tools{display:flex;gap:8px;flex-wrap:wrap;align-items:center;padding:10px 0}
-.peer-tools button{flex:1 1 auto;min-height:42px;font-size:14px;white-space:normal}
-.peer-tools button[aria-pressed=true]{color:#b6ef91;background:#20362a;border-color:#76ad5d}
-.peer-tools small{flex-basis:100%;color:#b5c1cf}
+@media(min-height:561px){
+ dialog.xgi-editor .live-total{top:var(--score-top,48px)}
+}
+dialog.xgi-editor .peer-tools button[aria-pressed=true]{color:#b6ef91;background:#20362a;border-color:#76ad5d}
+dialog.xgi-editor .peer-tools .peer-add{color:var(--x-accent)}
+.peer-tools small{grid-column:1/-1;color:#b5c1cf;text-align:center;font-size:11px}
 .peer-tools small:empty{display:none}
