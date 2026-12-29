@@ -2,8 +2,141 @@
 window.XHub = (() => {
   "use strict";
 /* Inline ornaments, no font packs, background animation loops or media downloads. */
+  const series=`paint;Expedition 33;expedition 33|экспедиция 33|экспедиция номер 33;ffd690;gold;M3 25Q16 19 29 24M9 27L25 4M5 10Q8 5 12 9Q14 13 9 14Q15 15 12 19Q9 22 5 19M19 10Q22 5 26 9Q28 13 23 14Q29 15 26 19Q23 22 19 19
+night;Cyberpunk 2077;cyberpunk|киберпанк;f4ef63;city;M3 5H19L11 15H19L6 29L10 19H3L9 9M19 13L26 5H29L20 17H28L17 29M24 28L29 23
+wolf;Ведьмак|The Witcher;witcher|ведьмак;b6d9fb;blade;M3 3L12 9L16 6L20 9L29 3L26 16L29 19L22 20L16 30L10 20L3 19L6 16ZM8 13L13 16M24 13L19 16M14 22H18L16 24Z
+west;Red Dead Redemption;red dead|rdr|рдр;ff946e;sun;M3 14L9 15L12 5L16 7L21 5L23 15L29 14Q28 20 16 19Q4 20 3 14ZM9 20L10 25L16 30L22 25L23 20M13 22L19 24M10 12H22
+cord;The Last of Us;last of us|одни из нас|ластуха;aad593;leaf;M13 28Q17 19 9 16Q4 14 5 9Q10 7 14 13Q10 5 17 2Q21 5 19 11Q24 5 29 10Q27 17 21 17L23 22L20 23L20 26L16 26M5 26L10 22L8 18M16 19L12 8M18 17L23 12
+vice;GTA;grand theft auto|gta|гта;ff8bcc;city;M3 27H29M10 26L16 11Q8 9 3 16Q4 8 14 8Q10 5 6 6Q14 1 17 8Q23 2 28 5L20 9Q28 9 29 16L18 12L15 26M20 20H27M22 23H29
+dice;Baldur’s Gate;baldur s gate|baldurs gate|врата балдура|балдурс гейт;f8bb68;gold;M16 2L29 10V23L16 30L3 23V10ZM16 2L8 20H24ZM3 10H29M8 20L3 23M24 20L29 23M8 20L16 30L24 20
+blood;Hades;hades|аид;ff716f;blade;M16 2L25 15L16 29L7 15ZM16 8V21M10 24L3 19L6 16L2 11L9 12M22 24L29 19L26 16L30 11L23 12
+call;Dispatch;dispatch|диспетчер;ffb35d;wave;M4 17V14A12 12 0 0 1 28 14V21Q28 27 18 27M3 15H8V22H3ZM24 15H29V22H24ZM14 27H18M11 15H14L16 10L18 19L21 14
+cloud;BioShock Infinite;bioshock infinite|биошок инфинит;ffda98;gold;M16 3Q25 3 25 12L20 21H12L7 12Q7 3 16 3ZM16 3Q9 10 15 21M16 3Q23 10 17 21M13 25H19V29H13ZM2 21H7M24 18H30
+walk;The Walking Dead;walking dead|ходячие мертвецы;dfc389;sun;M10 29L9 23L3 15Q2 11 6 13L10 16L8 6Q9 3 11 6L14 14V3Q16 1 17 4L18 14L21 5Q24 3 24 7L22 16L26 11Q30 10 28 14L23 24L22 29M13 21L19 18
+boost;Need for Speed;need for speed|nfs|нфс|shift 2 unleashed;78f5eb;race;M3 24A14 14 0 1 1 29 24H3ZM16 21L25 10L19 21ZM6 17H9M10 10L12 13M17 7V10
+horizon;Forza Horizon;forza horizon|форза хорайзон;ff80b8;race;M3 18A13 13 0 0 1 29 18M2 18H30M14 18L5 29M18 18L27 29M16 21V22M16 26V28M6 13H26M9 9H23
+sword;Kingdom Come;kingdom come|kcd;ffcc7d;blade;M14 4L17 2L20 4L18 11L28 8L26 14H19V25L16 30L13 25V14H6L4 8L14 11ZM16 16V24
+test;Portal;portal|портал;80cfff;wave;M13 16C13 1 3 0 3 16S13 31 13 16ZM29 16C29 1 19 0 19 16S29 31 29 16ZM8 16H24M19 12L24 16L19 20
+split;Split Fiction;split fiction;b8a2ff;city;M4 4H16L9 17H15L5 28ZM28 28H16L23 15H17L27 4ZM14 26L20 18M12 14L18 6
+atom;Atomic Heart;atomic heart|атомное сердце;ff8282;orbit;M16 12C6 0 0 18 16 26C32 18 26 0 16 12ZM4 24C14 27 31 10 27 4C22 0 0 19 4 24ZM5 7L9 8M24 24L28 26
+detroit;Detroit;detroit become human|детройт;77d8ff;city;M16 2L30 25H2ZM16 11L21 20H11ZM16 25V30M4 9L7 11M28 9L25 11
+zone;S.T.A.L.K.E.R.;s t a l k e r|stalker|сталкер;cede78;wave;M6 20Q2 6 16 4Q30 6 26 20L19 27H13ZM8 12L14 14V18L9 17ZM24 12L18 14V18L23 17ZM13 23H19M4 20L1 24L7 29L10 25M28 20L31 24L25 29L22 25
+tube;Metro;metro 2033|metro last light|metro exodus|метро;ff9462;city;M3 25H9L12 15L16 22L20 15L23 25H29L22 7L16 16L10 7ZM3 12Q16 -6 29 12
+watch;Firewatch;firewatch;ffb566;sun;M8 29L13 15M24 29L19 15M11 19L21 26M21 19L11 26M5 15H27M8 15V8H24V15M5 8L16 3L27 8M14 9V14M19 9V14
+rewind;Life is Strange;life is strange;deafff;wave;M26 9A13 13 0 1 0 28 20M26 3V10H19M11 16Q16 9 21 16Q16 23 11 16ZM16 15V17
+ring;Elden Ring;elden ring;ffdc83;gold;M16 2V30M5 9Q16 15 27 9M16 6A9 9 0 1 0 16 24A9 9 0 1 0 16 6M3 15Q5 29 16 24Q27 29 29 15
+relic;Tomb Raider;tomb raider|лара крофт;9ce9da;blade;M3 14Q14 3 28 7L30 13L22 10L10 29L6 26L17 10ZM4 22L13 28
+code;Hitman;hitman|хитман;ff617c;city;M4 4H28V23H4ZM8 8V19M12 8V19M17 8V19M20 8V19M25 8V19M12 27H20
+shield;Assassin’s Creed;assassin|ассасин;d7eaef;blade;M4 25L16 3L28 25L21 21L16 12L11 21ZM9 26L16 29L23 26M16 18L14 23H18Z
+control;Control;control;ff6969;city;M2 5H30L16 28ZM8 9H24L16 22ZM14 13H18L16 16Z
+north;God of War;god of war|бог войны;88d5ff;blade;M6 29L23 3M10 3Q17 8 29 9Q31 18 22 21L22 13L12 9ZM7 23L12 26
+sunbow;Horizon Zero Dawn;horizon zero dawn|horizon forbidden west;ffa37b;sun;M5 4Q29 16 5 28ZM2 16H30L24 10M30 16L24 22M10 11L14 16L10 21
+web;Spider-Man;spider man|spiderman|человек паук;ff667e;web;M16 2V30M3 9L29 23M3 23L29 9M9 5L23 27M23 5L9 27M16 7L24 12V20L16 25L8 20V12ZM16 12L20 14V18L16 20L12 18V14Z
+space;Интерстеллар|Interstellar;interstellar|интерстеллар;ffdaaa;orbit;M5 17A11 11 0 0 1 27 15M6 21Q16 19 26 18Q31 15 30 12Q29 10 26 11M26 18A10 10 0 0 1 6 21Q-2 22 4 17L28 14M10 15Q16 4 22 13
+throne;Игра престолов|Game of Thrones;game of thrones|игра престолов;acd6ef;blade;M4 9L9 24H23L28 9L20 17L16 4L12 17ZM9 28H23M7 4L11 12M25 4L21 12M16 18V21
+horn;Сорвиголова|Daredevil;daredevil|сорвиголова;ff515b;wave;M5 3L11 10Q16 8 21 10L27 3L28 20L20 28L16 23L12 28L4 20ZM8 15L14 18L10 19ZM24 15L18 18L22 19Z
+wyrm;Дом Дракона|House of the Dragon;house of the dragon|дом дракона;ff895d;gold;M16 29L13 21L5 16L2 6L14 13L16 19L18 13L30 6L27 16L19 21ZM14 10L11 3L16 6L21 3L18 10Z
+wing;Атака титанов|Attack on Titan;attack on titan|атака титанов;88c5ff;blade;M16 28L5 22L2 4L13 12ZM16 28L27 22L30 4L19 12ZM6 12L12 17M7 17L13 22M26 12L20 17M25 17L19 22
+hex;Аркейн|Arcane;arcane|аркейн|аркан;8eeaff;gold;M16 2L28 9V23L16 30L4 23V9ZM16 7L23 16L16 25L9 16ZM4 9L9 16L4 23M28 9L23 16L28 23
+sea;Одиссея|The Odyssey;odyssey|одиссея;89dcdf;wave;M2 21H29L24 27H8ZM16 3V21M14 5L5 18H14ZM19 9L25 18H19ZM6 30H25
+lemans;Ford v Ferrari;ford v ferrari|ford vs ferrari|форд против феррари;91cfff;race;M4 22L8 13L13 9H21L26 14L30 16V23H26M7 23H4M13 23H20M13 23A3 3 0 1 1 7 23A3 3 0 1 1 13 23M26 23A3 3 0 1 1 20 23A3 3 0 1 1 26 23M9 14H25M16 10V14
+pole;F1;f1|formula 1|формула 1;ff6654;race;M3 28L9 4Q16 1 23 6L28 12Q20 20 12 12L17 6M22 7L11 4M15 20L25 28H17L10 22L6 28Z
+noir;Тёмный рыцарь|The Dark Knight;dark knight|тёмный рыцарь|темный рыцарь|batman|бэтмен;9fb5ec;city;M4 8L10 12L14 10L16 15L18 10L22 12L28 8L25 22L19 20L16 28L13 20L7 22ZM9 16L13 17M23 16L19 17
+dune;Дюна|Dune;dune|дюна;ffb966;sun;M2 24Q13 15 30 22M2 28Q12 20 27 26M8 19A9 9 0 1 1 25 18M5 15H27M13 10H22
+wick;Джон Уик|John Wick;john wick|джон уик;ff91a5;gold;M3 5L10 28H22L29 5L21 12L16 8L11 12ZM12 4H20L16 9ZM16 9L13 19L16 24L19 19Z
+middle;Властелин колец|The Lord of the Rings;lord of the rings|hobbit|властелин колец|хоббит;f8ce71;gold;M2 16Q16 -2 30 16Q16 34 2 16ZM16 8Q9 16 16 24Q23 16 16 8ZM16 12V20M3 8L8 10M29 8L24 10
+pirate;Пираты Карибского моря|Pirates of the Caribbean;pirates of the caribbean|пираты карибского моря;edc48a;wave;M5 11A11 9 0 0 1 27 11L22 17V21H10V17ZM10 11H13M19 11H22M14 17V20M18 17V20M4 29L26 22M6 22L28 29
+lab;Во все тяжкие|Breaking Bad;breaking bad|во все тяжкие;9ce697;city;M11 3H21M13 3V12L4 26Q4 29 7 29H25Q29 29 28 26L19 12V3M9 20H23M13 24H14M18 17H19
+knife;Достать ножи|Knives Out;knives out|достать ножи;ffb893;blade;M4 28L19 8L24 13Q17 25 4 28ZM19 8L25 2L30 7L24 13M16 7L25 16
+jazz;Ла-Ла Ленд|La La Land;la la land|ла ла ленд;e7adff;wave;M7 22Q12 21 11 26Q9 30 4 28Q1 25 7 22ZM11 25V8L26 3V21Q26 25 20 25Q15 23 20 19L26 18M11 13L26 8
+cosmos;Проект «Конец света»|Project Hail Mary;project hail mary|проект конец света;99f1c6;orbit;M4 16L12 8L20 16L12 24ZM15 11L21 5L29 13L22 20M20 24L23 27L28 22M4 6H8M6 4V8
+`.trim().split('\n').map((line,i)=>{
+    const [id,title,aliases,color,scene,path]=line.split(';');
+    const re=new RegExp('(?:^| )(?:'+aliases+')(?: |$)','u');
+    return {aliases:aliases.split('|').join(' '),id:'sig_'+id,title:title.includes('|')?title:title+'|'+title,re,color:'#'+color,scene,path,i};
+  });
+  const motifs=new Map(series.map(m=>[m.id,m]));
+  const frames=`rpg;paint;Люмьер|Lumière
+world;night;Найт-Сити|Night City
+witcher;wolf;Школа Волка|School of the Wolf
+rdr;west;Дикий Запад|Wild West
+tlou;cord;Кордицепс|Cordyceps
+gta;vice;Огни Вайс-Сити|Vice City Lights
+tactics;dice;Критический успех|Critical Roll
+souls;blood;Царство мёртвых|Underworld
+bioshock;cloud;Колумбия|Columbia
+twd;walk;Последний рубеж|Last Stand
+nfs;boost;Чёрный список|Blacklist
+fh;horizon;Фестиваль|Festival
+portal;test;Испытательная камера|Test Chamber
+choices;rewind;Эффект бабочки|Butterfly Effect
+speed;pole;Поул-позиция|Pole Position
+scifi;space;Гаргантюа|Gargantua
+fantasy;wyrm;Драконий камень|Dragonstone
+detect;knife;Тайный след|Hidden Clue
+thrill;horn;Адская кухня|Hell’s Kitchen
+drama;jazz;Город звёзд|City of Stars
+mcu;web;Паутина|Web Slinger
+dc;noir;Готэм|Gotham
+pirates;pirate;Чёрная жемчужина|Black Pearl
+wick;wick;Континенталь|Continental
+`.trim().split('\n').map((line,i)=>{
+    const [gate,design,label]=line.split(';');
+    return {value:101+i,gate,label,m:motifs.get('sig_'+design)};
+  });
+  const frameOK=(u,id)=>Number.isInteger(id)&&((id>=0&&id<=XTrophies.stage(u.rank[2]))||!!u.awards.get(frames[id-101]?.gate)?.earned);
+  const ratedMotifs=new WeakMap();
+  function hasMotif(u,m){
+    if(!ratedMotifs.has(u)){
+      const names=u.stats.all.map(({g,film})=>({film,titles:[g.name,g.sourceTitle,g.original_title,g.original_name,g.english?.name].filter(Boolean).map(n=>String(n).toLowerCase().replace(/ё/g,'е').replace(/[^\p{L}\p{N}]+/gu,' ').trim())}));
+      ratedMotifs.set(u,new Set(series.filter(item=>names.some(({film,titles})=>
+        (film?item.i>=29||['sig_cord','sig_walk','sig_wolf'].includes(item.id):item.i<30||['sig_pole','sig_noir'].includes(item.id))&&titles.some(s=>item.re.test(s))
+      )).map(item=>item.id)));
+    }
+    return ratedMotifs.get(u).has(m.id);
+  }
+  function crest(f){
+    const {color,path,scene}=f.m;
+    const side={
+     gold:'M30 42L13 23L18 68L5 58L16 98L10 97L33 126L24 89L30 67Z',
+     blade:'M28 60L4 13L8 64L22 86L6 79L12 99L35 120L23 81ZM17 44L22 64',
+     city:'M26 39H15V58H6V88H13V110H26V98H19V69H26ZM11 64V81M16 102H22',
+     sun:'M28 44L11 39L17 61L3 78L16 96L11 114L29 109L23 85ZM8 78L15 71L17 86Z',
+     leaf:'M31 117Q0 95 9 47Q27 61 16 76Q20 52 31 30Q36 52 22 63Q33 64 20 90Q27 76 31 79L27 104Z',
+     web:'M29 39L3 55Q20 85 6 109L33 120M11 52L19 85L14 112M18 47L24 83L21 115M6 68L24 72M9 92L23 88',
+     race:'M28 39L7 59V72L24 60ZM22 73L7 85V98L22 87ZM23 97L12 108L34 126Z',
+     wave:'M29 35Q5 66 30 123Q-5 86 8 47L14 66ZM16 76V92',
+     orbit:'M27 44C-15 165 20 96 36 38C-11 136 8 132 29 110ZM11 49A5 5 0 1 0 11 59A5 5 0 1 0 11 49'
+    }[scene];
+    const wing=`<path d="${side}" fill="${color}" fill-opacity=".22" stroke-width="2"/>`;
+    return `<circle cx="80" cy="80" r="56" stroke-width="3" stroke-dasharray="${7+f.value%13} 4"/><circle cx="80" cy="80" r="50" stroke-width="2" fill="#101928"/>${wing}<g transform="translate(160 0) scale(-1 1)">${wing}</g><path d="M36 33L55 28L80 1L105 28L124 33L96 30L80 38L64 30Z" fill="#101928" stroke-width="2"/><path transform="translate(67 6) scale(.81)" d="${path}" stroke-width="2.5" stroke-linecap="round"/><path d="M34 120L61 127L80 117L99 127L126 120L98 144L80 153L62 144Z" fill="#101928" stroke-width="2"/>`;
+  }
+  function themedArt(m){
+    const lines=(n,fn)=>Array.from({length:n},(_,i)=>fn(i)).join('');
+    const {scene,color,path,id,i}=m;
+    let bg='';
+    if(scene==='gold')bg=lines(18,j=>`<path transform="rotate(${j*10} 400 50)" d="M400 -110V9M400 91V210" opacity="${j%3?.3:.72}"/>`)+'<circle cx="400" cy="50" r="43" stroke-dasharray="1 3"/><circle cx="400" cy="50" r="47"/>';
+    if(scene==='wave')bg=lines(97,j=>{const h=4+Math.abs(Math.sin(j*.22+i)*Math.sin(j*.91+i))*40;return `<path d="M${j*6} ${50-h}v${2*h}" stroke-width="2" opacity=".54"/>`});
+    if(scene==='web')bg=lines(14,j=>`<path d="M400 50L${400+400*Math.cos(j*.45)} ${50+400*Math.sin(j*.45)}"/><circle cx="400" cy="50" r="${j*16+30}"/>`);
+    if(scene==='orbit')bg=lines(13,j=>`<ellipse cx="400" cy="50" rx="${60+j*14}" ry="${8+j*3}" transform="rotate(${-24+j*3} 400 50)" opacity="${j%4?.45:1}"/>`);
+    if(scene==='race')bg=lines(22,j=>`<path d="M${50+j*13} 105l110 -110M${395+j*13} 105l110 -110" stroke-width="${j%4?1:5}" opacity="${j%4?.36:.85}"/>`);
+    if(scene==='city')bg=lines(48,j=>{const y=15+((i+43*j)*17)%67;return `<path d="M${j*13} 100V${y}h10V100M${j*13+4} ${y+4}v50" stroke-dasharray="${j%3?'3 2':'80 0'}"/>`});
+    if(scene==='blade')bg=lines(18,j=>`<path d="M${355-j*16} 0l32 50 -32 50M${445+j*16} 0l-32 50 32 50" opacity="${j%4?.35:.84}"/>`);
+    if(scene==='sun')bg=lines(15,j=>`<path d="M80 ${10+6*j}h520" opacity=".44"/>`)+'<circle cx="400" cy="50" r="48"/><path d="M0 90L255 55L300 80L350 54L425 88L503 52L600 88V100H0Z" fill="#101822"/>';
+    if(scene==='leaf')bg=lines(34,j=>`<path d="M${j*19} 110q-40 -80 23 -120q-42 66 -23 120" transform="rotate(${j%5*8} ${j*19} 50)"/>`);
+    const extra=id==='sig_paint'?'<path d="M202 90Q277 69 339 82T581 54M237 95Q310 69 371 86T565 65" stroke-width="3"/><path d="M244 88L288 44L307 68L325 21L336 64L346 85M474 75L492 31L508 64L548 71"/>':'';
+    return `<span aria-hidden="true" class="xg-art xg-vector" style="color:${color}"><svg viewBox="0 0 600 100" preserveAspectRatio="xMidYMid slice" stroke="currentColor" fill="none"><g opacity=".38" stroke-width=".85">${bg}${extra}</g><path d="M332 15h12m-6-6v12m116 64h12m-6-6v12" opacity=".8"/><circle cx="400" cy="50" r="39" fill="#101821" fill-opacity=".93" stroke-opacity=".62"/><path d="${path}" transform="translate(365 15) scale(2.19)" fill="currentColor" fill-opacity=".1" stroke-width="1.22" stroke-linejoin="round" stroke-linecap="round"/></svg></span>`;
+  }
 const XTrophies = (() => {
   const paths = {
+    rune:"M16 2L26 10L16 17L26 24L16 30V2M5 7L12 13L6 21L13 27",
+    mask:"M4 4Q16 9 28 4V15Q26 26 16 29Q6 26 4 15ZM8 12L13 14M24 12L19 14M11 22Q16 17 21 22",
+    clue:"M20 20L29 29M23 13A10 10 0 1 1 3 13A10 10 0 1 1 23 13ZM8 13Q8 8 13 8",
+    twin:"M3 11L10 4L17 11L10 18ZM16 11L23 4L30 11L23 18ZM3 27L10 21L16 26L23 21L30 27",
+    quill:"M3 29L22 10M9 23Q7 7 28 3L25 15L18 17L21 19Q18 24 9 23ZM16 29H29",
+    flare:"M16 2L19 12L30 16L19 20L16 30L13 20L2 16L13 12ZM5 5L8 8M24 24L27 27M5 27L8 24M24 8L27 5",
+    helm:"M3 24V15A13 12 0 0 1 29 15H13L17 21H29V26H6ZM9 15H7",
+    leaf:"M9 29Q30 21 27 5L23 11M23 19L29 14M17 24L24 22M23 29Q2 21 5 5L9 11M9 19L3 14M15 24L8 22",
     dragon:
       "M4 28Q6 20 14 17L9 15 14 11 6 10 3 7l6-1 8 1-4-5q11 3 12 12l4-2-2 8-4-2q2 5-1 10Zm8-1Q13 23 17 21M15 11h2",
     palm: "M12 29Q18 22 16 11M15 10Q6 8 4 17q6-4 12-4m0-3Q6 1 2 9l10 1m4 0q-1-8 7-8l-4 7q8-4 11 4l-10-1q8 2 6 9l-9-9M4 29h24",
@@ -67,6 +200,7 @@ const XTrophies = (() => {
     else if (s === "lights")
       inner =
         '<rect x="2" y="10" width="28" height="13" rx="5" fill="#213030"/><path d="M8 16h.1m8 0h.1m8 0h.1" stroke="#adff75" stroke-width="5"/>';
+    else if(motifs.has(s))inner=`<path d="${motifs.get(s).path}" fill="currentColor" fill-opacity=".12"/>`;
     else if (paths[s]) inner = '<path d="' + paths[s] + '"/>';
     else return '<span class="xt-emoji" aria-hidden="true">' + s + "</span>";
     return (
@@ -103,8 +237,9 @@ const XTrophies = (() => {
   ];
   const stage = (l) => 1 + Math.floor(l / 5);
   function frame(level, st, name, emblem = "initial") {
-    const i = Math.max(0, Math.min(10, st - 1)),
-      h = colors[i],
+    const award=frames[st-101];
+    const i = award?6:Math.max(0, Math.min(10, st - 1)),
+      h = award?.m.color||colors[i],
       accent = i === 10 ? "#c29dff" : colors[Math.max(0, i - 2)];
     let petals = "",
       sides = "";
@@ -150,7 +285,7 @@ const XTrophies = (() => {
             accent +
             '"/>'
           : "";
-    return `<span class="xt-frame xt-stage-${i}" style="--gem:${h};--spark:${accent}"><svg viewBox="0 0 160 160" aria-hidden="true" fill="none" stroke="currentColor" stroke-linejoin="round"><circle cx="80" cy="80" r="51" fill="#0e1420" stroke-width="3"/><circle cx="80" cy="80" r="57" stroke-dasharray="${i >= 8 ? "28 2" : "3 5"}" stroke-width="${1 + i * 0.18}"/>${i > 1 ? petals : ""}${sides}<g transform="translate(160 0) scale(-1 1)">${sides}</g>${crown}<circle cx="80" cy="80" r="46" stroke-opacity=".55"/><path d="M40 123 56 127 80 120 104 127 120 123 102 143 80 152 58 143Z" fill="#121b29" stroke-width="2"/></svg><b data-emblem="${esc(emblem)}">${emblem !== "initial" ? icon(emblem) : esc(Array.from((name || "?").trim())[0]?.toUpperCase())}</b><strong>${level}</strong></span>`;
+    return `<span class="xt-frame xt-stage-${i}" style="--gem:${h};--spark:${accent}"><svg viewBox="0 0 160 160" aria-hidden="true" fill="none" stroke="currentColor" stroke-linejoin="round">${award?crest(award):`<circle cx="80" cy="80" r="51" fill="#0e1420" stroke-width="3"/><circle cx="80" cy="80" r="57" stroke-dasharray="${i >= 8 ? "28 2" : "3 5"}" stroke-width="${1 + i * 0.18}"/>${i > 1 ? petals : ""}${sides}<g transform="translate(160 0) scale(-1 1)">${sides}</g>${crown}<circle cx="80" cy="80" r="46" stroke-opacity=".55"/><path d="M40 123 56 127 80 120 104 127 120 123 102 143 80 152 58 143Z" fill="#121b29" stroke-width="2"/>`}</svg><b data-emblem="${esc(emblem)}">${emblem !== "initial" ? icon(emblem) : esc(Array.from((name || "?").trim())[0]?.toUpperCase())}</b><strong>${level}</strong></span>`;
   }
   function badge(a, hidden = false) {
     return `<span class="xt-badge" aria-hidden="true"><svg viewBox="0 0 72 78" fill="none" class="xt-plate"><path d="M36 2 68 17V52L57 65 36 76 15 65 4 52V17Z" fill="currentColor" opacity=".12"/><path d="M36 2 68 17V52L57 65 36 76 15 65 4 52V17Z" stroke="currentColor" stroke-width="1.4"/><path d="M9 33V20L27 11M63 33V20L45 11M14 56 23 64M58 56 49 64" stroke="currentColor" opacity=".55" stroke-width="2"/><path d="M31 64l5-4 5 4-5 4Z" fill="currentColor"/></svg>${icon(hidden ? "lock" : a.ico)}</span>`;
@@ -263,6 +398,50 @@ const XTrophies = (() => {
       : L(a.d);
 
   // A shared, finite catalogue. No user-supplied markup or asset URLs.
+  const landscapes=[
+    ["summit","Альпийский рассвет|Alpine Dawn","#243554","#ffa17c","#824563","#3d3451","#141e33"],
+    ["shrine","Киноварь|Vermilion","#622952","#ffba85","#bb5357","#772c48","#281934"],
+    ["lilac","Сиреневая бухта|Lilac Bay","#26204b","#ca98ed","#674780","#403469","#181833"],
+    ["spruce","Хвойный туман|Pine Mist","#174858","#a0ead1","#529d96","#256567","#082832"],
+    ["lights","После дождя|After Rain","#091842","#ec619f","#503a82","#222455","#09142e"],
+    ["sands","Барханы|Dunes","#7e4144","#ffdb92","#e18950","#a54735","#451f31"],
+    ["coast","У края света|Land’s End","#113766","#83d5df","#387c97","#245475","#0c2340"],
+    ["orbit","Кольца Сатурна|Saturn’s Rings","#0b1030","#815894","#583967","#302651","#100f2c"]
+  ];
+  function landscape([k,,sky,haze,far,mid,near]){
+    let seed=149;
+    const rand=()=>((seed=seed*16807%2147483647)/2147483647);
+    const many=(n,fn)=>Array.from({length:n},(_,i)=>fn(i)).join('');
+    const path=(d,c)=>`<path d="${d}" fill="${c}"/>`;
+    const disc=(x,y,r,c)=>`<circle cx="${x}" cy="${y}" r="${r}" fill="${c}"/>`;
+    const box=(x,y,w,h,c)=>`<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${c}"/>`;
+    const hills=(base,a,c,phase)=>path('M0 150'+many(61,i=>'L'+i*15+' '+Math.round(base+a*Math.sin(i*.29+phase)+6*Math.cos(i*.55)+5*rand()))+'V150Z',c);
+    const stars=many(110,()=>disc(~~(rand()*900),~~(rand()*97),rand()*.92,'#ffffffaa'));
+    const water=(x,c)=>box(0,104,900,46,mid)+many(94,()=>box(~~(rand()*900),104+~~(rand()*46),3+~~(rand()*36),1,'#ffffff24'))+many(32,i=>box(x+~~((rand()-.5)*(i+6))-10,104+i,3+~~(rand()*26),1,c));
+    const trees=(x,y,n,h,c)=>many(n,i=>`<g transform="translate(${x+i*7} ${y+7*Math.sin(i*.22)}) scale(${(rand()*.7+.35)*h/60})">${path('M0 -60L-9 -34L-4 -36L-13 -16L-7 -19L-16 0H16L7 -19L13 -16L4 -36L9 -34Z',c)}</g>`);
+    let a='';
+    if(k==='summit'){
+      a=disc(564,70,40,'#ffe5b6')+hills(77,24,far,2)+path('M0 120L282 30L370 89L476 57L547 103L660 17L710 60L745 35L900 114V150H0Z',mid)+path('M566 89L660 17L694 46L662 34L647 60L644 45L619 72L624 54ZM710 60L745 35L760 43L744 41L731 60ZM231 47L282 30L308 48L279 39Z','#ffe5df')+hills(120,16,near,1)+trees(700,140,32,80,near)+trees(0,141,41,65,near);
+    }else if(k==='shrine'){
+      a=disc(657,64,49,'#ffefbc')+hills(93,13,far,1)+hills(111,19,mid,3)+hills(132,12,near,0)+path('M607 35Q657 46 707 35L701 44Q657 52 613 44ZM624 43H633L631 140H619ZM681 43H690L696 140H684ZM610 61H704V67H610ZM653 44H661V64H653Z',near)+trees(742,133,32,109,near);
+    }else if(k==='lilac'){
+      a=stars+disc(624,56,23,'#fff3dc')+hills(88,16,far,4)+hills(100,10,mid,1)+water(624,'#fcd8ff99')+path('M681 115H723L716 121H689ZM703 74V112H682ZM706 83L721 112H706Z',near)+hills(154,12,near,5);
+    }else if(k==='spruce'){
+      a=disc(598,61,25,'#fffadb')+hills(78,15,far,2)+trees(0,112,130,36,mid)+box(0,108,900,42,mid)+trees(0,145,68,93,near)+trees(731,143,28,132,near)+hills(138,10,near,0);
+    }else if(k==='lights'){
+      a=hills(86,14,far,3)+many(46,i=>{const h=i===33?110:~~(rand()*62)+16,x=i*20,y=108-h;return box(x,y,19,h+4,near)+box(x,y,2,h,i%3?'#5567ce':'#ec559c')+many(~~(h/6),j=>box(x+4+~~(rand()*3)*4,y+j*6+3,3,2,j%2?'#ffa0bf':'#75e9ff'))})+water(660,'#ff79c3')+path('M0 138L480 131L570 150H0ZM735 150L900 120V150Z',near);
+    }else if(k==='sands'){
+      a=disc(635,68,50,'#fff1bf')+path('M0 83Q190 135 420 75T900 80V150H0Z',far)+path('M0 112Q222 62 470 107T900 57V150H0Z',mid)+path('M0 60Q335 168 590 113Q750 80 900 120V150H0Z','#ffb65c')+path('M0 60Q335 168 590 113Q710 95 770 150H0Z',near);
+    }else if(k==='coast'){
+      a=hills(97,9,far,1)+water(618,'#8adaea')+path('M900 80L745 86L668 99L660 123L609 150H900Z',near)+path('M691 96L697 45H709L715 94Z','#fff4df')+path('M695 61H711L712 73H694Z','#e4594e')+box(696,35,14,10,'#ffda84')+path('M692 35L703 25L714 35ZM692 45H714V49H692Z',near)+path('M696 37L380 16V64L696 43Z','#fff7bf44');
+    }else{
+      const ring=`<ellipse cx="638" cy="66" rx="116" ry="15" transform="rotate(-17 638 66)" fill="none" stroke="#f8c4a9" stroke-width="5"/>`;
+      a=stars+ring+disc(638,66,49,'url(#planet)')+'<clipPath id="front">'+path('M500 109L780 23V150H500Z','white')+'</clipPath><g clip-path="url(#front)">'+ring+'</g>'+hills(118,12,mid,3)+hills(136,19,near,1);
+    }
+    const gradient=(id,c1,c2)=>`<linearGradient id="${id}" x2="0" y2="1"><stop stop-color="${c1}"/><stop offset="1" stop-color="${c2}"/></linearGradient>`;
+    const svg=`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 150">${gradient('sky',sky,haze)}${gradient('planet','#ffdaaa',mid)}${box(0,0,900,150,'url(#sky)')}${a}</svg>`;
+    return `<span aria-hidden="true" class="xg-art xg-land" style="background-image:url(data:image/svg+xml;base64,${btoa(svg)})"></span>`;
+  }
   const banners = [
     ["off", "Без баннера|No banner"],
     ["index", "XGAMEINDEX|XGAMEINDEX"],
@@ -283,6 +462,8 @@ const XTrophies = (() => {
     ["metropolis", "Город будущего|Future City", 30, 9],
     ["ocean", "На всех парусах|Full Sail", 40, 10],
     ["eclipse", "Золотое затмение|Golden Eclipse", 50, 11],
+    ...series.map(m=>[m.id,m.title]),
+    ...landscapes.map(([id,name])=>[id,name]),
   ];
   const emblems = [
     ["initial", "Буква имени|Initial"],
@@ -308,12 +489,18 @@ const XTrophies = (() => {
     ["diamond", "Кристалл|Crystal", 30],
     ["ship", "Корабль|Ship", 40],
     ["crown", "Корона|Crown", 50],
+    ...series.map(m=>[m.id,m.title,m]),
+    ["rune","Руна|Rune","rpg"],["mask","Маска|Mask","horror"],
+    ["clue","Лупа|Magnifier","detect"],["twin","Напарники|Partners","coop"],
+    ["quill","Перо|Quill","drama"],["flare","Сверхновая|Nova","multi"],
+    ["helm","Шлем|Helmet","f1"],["leaf","Лавры|Laurels","indie"]
   ];
   const unlocked = (u, row) => {
     if (!row) return false;
     const gate = row[2];
     if (!gate) return true;
     if (typeof gate === "number") return u.rank[2] >= gate;
+    if(typeof gate==="object")return hasMotif(u,gate);
     const award = u.awards.get(gate);
     // Playing one part unlocks its backdrop. Full-series badges grant the emblems.
     return (
@@ -332,6 +519,7 @@ const XTrophies = (() => {
     const gate = row[2];
     if (!gate) return "";
     if (typeof gate === "number") return t("Уровень ", "Level ") + gate;
+    if(typeof gate==="object")return t("Поставить оценку","Rate this title");
     const a = P.byId.get(gate);
     if (row[3] != null && a?.cat === 7)
       return t("Оценить одну игру серии", "Rate a game in this series");
@@ -405,6 +593,15 @@ const XTrophies = (() => {
   function art(k) {
     const row = banners.find((r) => r[0] === k);
     if (!row || k === "off") return "";
+    if(motifs.has(k)){
+      if(!patternCache.has(k))patternCache.set(k,themedArt(motifs.get(k)));
+      return patternCache.get(k);
+    }
+    const scene=landscapes.find(r=>r[0]===k);
+    if(scene){
+      if(!patternCache.has(k))patternCache.set(k,landscape(scene));
+      return patternCache.get(k);
+    }
     const panel = row[3];
     if (panel != null)
       return `<span aria-hidden="true" class="xg-art xg-scene xg-${panel < 6 ? "worlds" : "levels"}" style="--offset:${(panel % 6) * 20}%"></span>`;
@@ -438,18 +635,7 @@ const XTrophies = (() => {
     return k && k !== "initial" ? T.icon(k) : H(initial);
   }
   function decorateTab(button) {
-    const i = Number(button.dataset.libraryIndex);
-    const u = i < 0 ? mine() : peerUser(peerLibraries[i]);
-    const stamp = identityIcon(u);
-    const prev = button.querySelector(".xg-tab-icon");
-    if (!stamp) {
-      prev?.remove();
-      return;
-    }
-    const icon = prev || document.createElement("span");
-    icon.className = "xg-tab-icon";
-    if (icon.innerHTML !== stamp) icon.innerHTML = stamp;
-    if (!prev) button.prepend(icon);
+    button.querySelector(".xg-tab-icon")?.remove();
   }
   function mark(n, own, letter = false) {
     const u = own ? mine() : peerUser({ name: n });
@@ -543,7 +729,7 @@ const XTrophies = (() => {
       banner: allowed(banners, p.banner, u, "index"),
       emblem: allowed(emblems, p.emblem, u, "initial"),
       title: p.title > 0 && p.title <= lvl ? p.title : 0,
-      frame: p.frame > 0 && p.frame <= max ? p.frame : 0,
+      frame: frameOK(u,p.frame) ? p.frame : 0,
       pins: [...new Set(p.pins || [])]
         .filter((id) => u.awards.get(id)?.earned)
         .slice(0, 3),
@@ -806,7 +992,7 @@ const XTrophies = (() => {
               banner:allowed(banners,pending.banner,u,active.banner),
               emblem:allowed(emblems,pending.emblem,u,active.emblem),
               title:pending.title>=0 && pending.title<=u.rank[2]?pending.title:active.title,
-              frame:pending.frame>=0 && pending.frame<=T.stage(u.rank[2])?pending.frame:active.frame,
+              frame:frameOK(u,pending.frame)?pending.frame:active.frame,
               pins:Array.isArray(pending.pins)?pending.pins.filter(k=>u.awards.get(k)?.earned).slice(0,3):active.pins
             };
             sync({op:"profile",...patch});
@@ -1213,10 +1399,14 @@ const XTrophies = (() => {
       hidden = secret(a),
       pins = style(u).pins;
     const date = model.feed.find((e) => e.user === u.id && e.aid === id)?.ts;
+    const frameReward=frames.find(f=>f.gate===id);
+    const emblemRewards=emblems.filter(e=>e[2]===id);
     const items = x.items || [];
     dialog(`<section class="xt-focus xt-${rarity(a)} ${earned ? "" : "xg-locked"}">${T.badge(a, hidden)}
  <div class="xt-label">${H(u.name)} · ${rName(a)} · ${hidden ? "?" : P.xpAt(a)} XP</div>
  <h2>${H(name(a))}</h2><p>${H(detail(a))}</p>
+ ${!hidden&&frameReward?'<p class="xt-small">'+t("Рамка · ","Frame · ")+H(L(frameReward.label))+'</p>':''}
+ ${!hidden?emblemRewards.map(row=>'<p class="xt-small">'+t("Эмблема · ","Emblem · ")+H(L(row[1]))+'</p>').join(''):''}
  ${!hidden ? bar(x.progress ?? x.v / a.target, 1) + "<p>" + Math.min(x.v, a.target) + " / " + a.target + (earned ? " · ✓ " + (date ? when(date) : t("Получено", "Unlocked")) : "") + "</p>" : ""}
  ${x.stat && !hidden ? '<p class="xt-small">' + (x.blocked ? t("Пока не выполнено · ", "Not met yet · ") : "") + H(x.stat) + "</p>" : ""}
  ${earned && u === mine() ? btn("pin", pins.includes(id) ? t("Открепить", "Unpin") : t("На витрину", "Pin to showcase") + " · " + pins.length + "/3", "xt-primary", 'data-id="' + id + '"') : ""}
@@ -1265,21 +1455,27 @@ const XTrophies = (() => {
       <label>${t("Рамка", "Frame")}<select id="xt-frame">${option(0, t("По уровню", "Follow level"), p.frame)}${T.stages
         .slice(0, T.stage(lvl))
         .map((n, i) => option(i + 1, L(n), p.frame))
-        .join("")}</select></label>
+        .join("")}<optgroup label="${t("За достижения","Achievements")}">${frames.filter(f=>frameOK(u,f.value)).map(f=>option(f.value,L(f.label),p.frame)).join("")}</optgroup></select></label>
     </div>
-    <div class="xg-switch"><button type="button" data-mode="banner" aria-pressed="true">${t("Баннеры", "Banners")}</button><button type="button" data-mode="emblem" aria-pressed="false">${t("Эмблемы", "Emblems")}</button><button type="button" class="xg-off" data-look="banner" value="off" aria-pressed="${p.banner === "off"}">${L(banners[0][1])}</button></div>
+    <div class="xg-switch"><button type="button" data-mode="banner" aria-pressed="true">${t("Баннеры", "Banners")}</button><button type="button" data-mode="emblem" aria-pressed="false">${t("Эмблемы", "Emblems")}</button><button type="button" data-mode="frame" aria-pressed="false">${t("Рамки","Frames")}</button><button type="button" class="xg-off" data-look="banner" value="off" aria-pressed="${p.banner === "off"}">${L(banners[0][1])}</button></div>
     <div class="xg-picker">
-     <div data-options="banner">${group("XGAMEINDEX", banners.slice(1, 7), "banner")}${group(t("Игры и достижения", "Games & achievements"), banners.slice(7, 13), "banner")}${group(t("Уровни", "Levels"), banners.slice(13), "banner")}</div>
-     <div data-options="emblem" hidden>${group(t("Базовые", "Starter emblems"), emblems.slice(0, 7), "emblem")}${group(t("За достижения", "From achievements"), emblems.slice(7, 17), "emblem")}${group(t("За уровни", "From levels"), emblems.slice(17), "emblem")}</div>
+     <div data-options="banner">${group(t("XGI · Игры","XGI · Games"), banners.slice(19,49), "banner")}${group(t("XGI · Кино и сериалы","XGI · Movies & TV"), banners.slice(49,67), "banner")}${group(t("Пейзажи","Landscapes"), banners.slice(67), "banner")}${group("XGAMEINDEX", banners.slice(1, 7), "banner")}${group(t("Игры и достижения", "Games & achievements"), banners.slice(7, 13), "banner")}${group(t("Уровни", "Levels"), banners.slice(13,19), "banner")}</div>
+     <div data-options="emblem" hidden>${group(t("Базовые", "Starter emblems"), emblems.slice(0, 7), "emblem")}${group(t("За достижения", "From achievements"), emblems.slice(7, 17).concat(emblems.slice(71)), "emblem")}${group(t("За уровни", "From levels"), emblems.slice(17,23), "emblem")}${group(t("XGI · За оценки","XGI · Rated titles"),emblems.slice(23,71).sort((a,b)=>Number(unlocked(u,b))-Number(unlocked(u,a))),"emblem")}</div>
+     <div data-options="frame" hidden><div class="xg-group"><h3>${t("За достижения","From achievements")} <span>${frames.filter(f=>frameOK(u,f.value)).length} / ${frames.length}</span></h3><div class="xg-frame-grid">${[...frames].sort((a,b)=>Number(frameOK(u,b.value))-Number(frameOK(u,a.value))).map(f=>{
+       const ready=frameOK(u,f.value);
+       return `<button type="button" data-frame-choice="${f.value}" aria-pressed="${p.frame===f.value}" ${ready?'':'disabled'}>${T.frame(lvl,f.value,u.name,f.m.id)}<b>${H(L(f.label))}</b><small>${H(name(P.byId.get(f.gate)))}</small></button>`;
+     }).join('')}</div></div></div>
     </div><div class="xg-actions"><span id="xg-status" role="status"></span>${btn("close", t("Отмена", "Cancel"))}${btn("applyStyle", t("Сохранить", "Save"), "xt-primary")}</div>`,
       "xg-custom",
     );
     const update = () => {
       p.title = +$("xt-title").value;
       p.frame = +$("xt-frame").value;
+      d.querySelectorAll('[data-frame-choice]').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.frameChoice===p.frame));
       $("xg-sample").innerHTML = signature(u, p, true);
       $("xg-sample").classList.toggle("xg-plain", p.banner === "off");
     };
+    d.querySelectorAll('[data-frame-choice]').forEach(b=>b.onclick=()=>{$("xt-frame").value=b.dataset.frameChoice;update()});
     $("xt-title").onchange = $("xt-frame").onchange = update;
     d.querySelectorAll("[data-mode]").forEach(
       (button) =>
@@ -1767,7 +1963,7 @@ const XTrophies = (() => {
           allowed(banners, next.banner, u) !== next.banner ||
           allowed(emblems, next.emblem, u) !== next.emblem ||
           next.title > u.rank[2] ||
-          next.frame > T.stage(u.rank[2])
+          !frameOK(u,next.frame)
         ) {
           $("xg-status").textContent = t(
             "Условия изменились. Выберите доступный вариант.",
@@ -1941,5 +2137,9 @@ const XTrophies = (() => {
   boot();
   function navigation(){return onPage()?{...ui}:null}
   function restoreNavigation(state){ui={...state}}
-  return { studios, settings, saved, peers, route, reset, decorateTab, mark, navigation, restoreNavigation };
+  function aliases(g){
+    const key=String(g.name||'').toLowerCase().replace(/ё/g,'е').replace(/[^\p{L}\p{N}]+/gu,' ').trim();
+    return series.filter(m=>m.re.test(key)).map(m=>m.aliases).join(' ');
+  }
+  return { studios, settings, saved, peers, route, reset, decorateTab, mark, navigation, restoreNavigation, aliases };
 })();
