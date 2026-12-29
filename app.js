@@ -769,9 +769,9 @@ let ownView=null,peerError='';
 function mountLanguageSettings(){if(page!=='Настройки'||peerActive||!reportUser||$('language-settings'))return;const el=document.createElement('div');el.id='language-settings';el.className='stat';el.innerHTML='<h3>Язык интерфейса</h3><select aria-label="Language"><option value="ru">Русский</option><option value="en">English</option></select>';const sel=el.querySelector('select');sel.value=siteLanguage;sel.onchange=()=>switchLanguage(sel.value);$('content').prepend(el)}
 function mountPeerTabs(){const el=$('peer-tabs');if(!el)return;el.replaceChildren();const add=(name,i,active)=>{const b=document.createElement('button');b.type='button';b.textContent=name;b.dataset.localizedLabel='';b.dataset.libraryIndex=i;window.XHub?.decorateTab(b);b.classList.toggle('active',active);b.setAttribute('aria-pressed',String(active));b.onclick=()=>selectPeer(i);el.append(b)};add(siteLanguage==='en'?'My library':'Моя библиотека',-1,!peerActive);peerLibraries.forEach((p,i)=>add(p.name,i,peerActive&&ownView?.peer===i));if(peerError&&!peerActive){const b=document.createElement('button');b.textContent='↻';b.title=peerError;b.onclick=async()=>{try{await fetchPeers();peerError='';mountPeerTabs()}catch(e){notice(e.message)}};el.append(b)}}
 function selectPeer(i,restoring=false){if(busy||document.querySelector('dialog[open]'))return;if(i>=0&&!peerLibraries[i])return;if(!peerActive&&i>=0)ownView={games,films,maxMode,isAdmin,cards,peer:i};if(i<0){if(!ownView)return;({games,films,maxMode,isAdmin,cards}=ownView);ownView=null;peerActive=false}else{const p=peerLibraries[i];ownView.peer=i;peerActive=true;const lib=JSON.parse(JSON.stringify(p.library||[]));games=lib.filter(g=>g.kind!=='film');films=lib.filter(g=>g.kind==='film').map(g=>({...g,genre:normalizeFilmGenres(g.genre)}));maxMode=peerMax(p);if(maxMode){const mode=games.some(isSimpleGame)?'simple':'max';games=games.map(g=>viewGame(g,mode))}else recalcClassic(games);isAdmin=false;}document.body.classList.toggle('peer-readonly',peerActive);if(!restoring)setSection(cinema);mountPeerTabs()}
-function lockPeerDialog(d){d.classList.add('peer-dialog');d.querySelectorAll('input,select,textarea').forEach(x=>{x.disabled=true});d.querySelectorAll('button').forEach(b=>{if(b.matches('[data-close],[data-open-converter]')||b.closest('.modalhead')&&b.textContent.trim()==='✕')return;b.disabled=true;});d.addEventListener('submit',blockPeerSubmit,true);d.addEventListener('click',blockPeerClick,true);const h=d.querySelector('.modalhead h2');if(h)h.textContent=siteLanguage==='en'?'Read only':'Только просмотр';}
+function lockPeerDialog(d){d.classList.add('peer-dialog');d.querySelectorAll('input,select,textarea').forEach(x=>{x.disabled=true});d.querySelectorAll('button').forEach(b=>{if(b.matches('[data-close],[data-open-converter],[data-peer-action]')||b.closest('.modalhead')&&b.textContent.trim()==='✕')return;b.disabled=true;});d.addEventListener('submit',blockPeerSubmit,true);d.addEventListener('click',blockPeerClick,true);const h=d.querySelector('.modalhead h2');if(h)h.textContent=siteLanguage==='en'?'Read only':'Только просмотр';}
 function blockPeerSubmit(e){if(peerActive){e.preventDefault();e.stopImmediatePropagation()}}
-function blockPeerClick(e){if(!peerActive||e.target.closest('#xgi-assistant'))return;const b=e.target.closest('button');if(b&&!b.matches('[data-close],[data-open-converter]')&&!(b.closest('.modalhead')&&b.textContent.trim()==='✕')){e.preventDefault();e.stopImmediatePropagation()}}
+function blockPeerClick(e){if(!peerActive||e.target.closest('#xgi-assistant'))return;const b=e.target.closest('button');if(b&&!b.matches('[data-close],[data-open-converter],[data-peer-action]')&&!(b.closest('.modalhead')&&b.textContent.trim()==='✕')){e.preventDefault();e.stopImmediatePropagation()}}
 $('modal').addEventListener('close',()=>{$('modal').classList.remove('peer-dialog');$('modal').removeEventListener('submit',blockPeerSubmit,true);$('modal').removeEventListener('click',blockPeerClick,true);$('modal').querySelectorAll('button,input,select,textarea').forEach(x=>x.disabled=false)});
 extraEnglish['Язык интерфейса']='Interface language';extraEnglish['Моя библиотека']='My library';extraEnglish['Только просмотр']='Read only';
 Object.assign(extraEnglish,{"Вход в личную библиотеку": "Sign in to your personal library", "Персональный код доступа": "Personal access code", "12 цифр": "12 digits", "Войти": "Sign in", "Нет кода? Обратитесь к администратору.": "No code? Contact the administrator.", "Игра": "Game", "Вход": "Sign in", "Закрыть": "Close", "Отмена": "Cancel", "Кастомное название": "Custom title", "необязательно": "optional", "Добавить актёра": "Add actor", "Поиск актёра": "Search actors", "Нет подходящих актёров": "No matching actors", "Нет произведений": "No titles", "Произведений в библиотеке": "Titles in library", "Реалити": "Reality", "Ошибка базы": "Database error", "Загрузить недостающие обложки": "Load missing covers", "Аудиоэталон среди всех игр": "Audio benchmark among all games", "Безупречное визуальное исполнение": "Flawless visuals", "Безупречный игровой процесс": "Flawless gameplay", "Безупречный сюжет": "Flawless story", "Великолепное звучание и саундтрек": "Superb sound and soundtrack", "Великолепный сюжет": "Superb story", "Выдающийся аудиодизайн или музыка для личного плейлиста": "Outstanding audio design or playlist-worthy music", "Добротный сюжет": "Solid story", "Игра может входить в несколько жанров": "A game may belong to multiple genres", "Качественный открытый мир или мультиплеер": "High-quality open world or multiplayer", "Крайне примитивный игровой процесс": "Extremely basic gameplay", "Крайне слабое аудио": "Extremely poor audio", "Крайне слабый визуал": "Extremely poor visuals", "Линейная игра без эндгейма": "Linear game without endgame", "Личный абсолютный фаворит": "Absolute personal favorite", "Лучший геймплей среди всех игр": "Best gameplay among all games", "Лучший сюжет среди всех игр": "Best story among all games", "Намёки на лор": "Hints of lore", "Не оставила впечатлений": "Left no impression", "Невыразительное звуковое сопровождение": "Unremarkable audio", "Невыразительный визуальный стиль": "Unremarkable visual style", "Нелинейность и дополнительные активности": "Nonlinear play and additional activities", "Ничего особенного": "Nothing special", "Обычное аудио": "Average audio", "Обычный визуал": "Average visuals", "Обычный игровой процесс": "Average gameplay", "Одна из любимых игр": "One of my favorite games", "Отличная художественная проработка": "Excellent art direction", "Отличное аудио": "Excellent audio", "Отличный и проработанный": "Excellent and well-developed", "Отличный сюжет с глубиной и смыслом": "Excellent story with depth and meaning", "Отталкивающее визуальное исполнение": "Unappealing visuals", "Отталкивающее звучание": "Unappealing sound", "Плохой саундтрек или аудиодизайн": "Poor soundtrack or audio design", "Полное отсутствие сюжета и лора": "No story or lore", "Посредственный сюжет": "Mediocre story", "Практически неиграбельный": "Nearly unplayable", "Приятная игра": "Enjoyable game", "Приятное визуальное исполнение": "Pleasant visuals", "Приятное и качественное звучание": "Pleasant, high-quality sound", "Серьёзные визуальные недостатки": "Major visual flaws", "Скорее разочаровала": "Rather disappointing", "Слабый и однообразный": "Weak and repetitive", "Ужасный сюжет или крайне слабое раскрытие лора": "Terrible story or extremely weak lore", "Хороший аудиодизайн и музыка": "Good audio design and music", "Хороший визуал с узнаваемым стилем": "Good visuals with a distinctive style", "Хороший и интересный": "Good and engaging", "Эталон визуального искусства": "Visual art benchmark", "Эталонный эндгейм": "Benchmark endgame", "в которую хочется регулярно возвращаться": "worth returning to regularly", "запоминающаяся игра": "memorable game", "которым хочется любоваться": "worth admiring", "крепкий сюжет": "solid story", "невыразительный сюжет": "unremarkable story", "но не особенно увлекательный": "but not particularly engaging", "но особо не цепляет": "but not especially compelling", "почти идеальный": "nearly perfect", "почти личный идеал": "nearly a personal ideal", "практически отсутствующий сюжет": "virtually no story", "усиливающее погружение": "enhancing immersion", "Отличная": "Excellent", "Обновить выбранные метаданные из": "Refresh selected metadata from", "Оценки сохранятся": "Ratings will be preserved", "Фильмы и оценки сохранятся": "Movies and ratings will be preserved", "Заменить текущую библиотеку импортированной": "Replace current library with imported library", "Файл содержит только названия": "File contains titles only", "временно недоступен": "temporarily unavailable", "недоступен": "unavailable", "Для восстановления": "For recovery", "Не удалось сохранить локальный отчёт": "Could not save local report", "Ошибки синхронизации сохраняются в этом браузере": "Sync errors are stored in this browser", "Обновляются только уверенно сопоставленные игры": "Only confidently matched games are updated", "сохранить ручные категории": "preserve manual categories", "ранее сохранённую вручную": "previously saved manually", "Пустые поля проверяются по облачной библиотеке": "Empty fields are checked against the cloud library", "Экспортируй оценки из одного аккаунта и загрузи в другом": "Export ratings from one account and import them into the other", "минус средняя абсолютная разница процентилей": "minus the mean absolute percentile difference", "встречающихся только в одной записи библиотеки": "appearing in only one library entry", "актёров": "actors", "цифр": "digits", "Политика": "Politics"});
@@ -1401,7 +1401,94 @@ function converterDetailMarkup(detail){const t=storageText,fmt=v=>typeof v==='nu
 function openRatingConverter(parent,g,movie){if(!parent.open||!g||document.querySelector('.rating-converter[open]'))return;const epoch=peerSessionEpoch,ctx=converterContext(movie),scale=converterScale(ctx.system),t=storageText,ownLabel=t('Вы','You'),d=document.createElement('dialog');d.className='rating-converter';d.setAttribute('aria-labelledby','converter-title');d.dataset.localizedLabel='';let peers=peerLibraries.slice(),loading=true,failed=false,method=movie?(localStorage.getItem('xgame-convert-film-method:'+reportUser)==='percentile'?'percentile':'linear'):crossMethod;const coverUrl=typeof g.cover==='string'&&/^https?:\/\//i.test(g.cover)?g.cover:'';d.innerHTML=`<div class="converter-head"><div><span class="converter-eyebrow">XGAMEINDEX / ${t('ОЦЕНКИ','RATINGS')}</span><h2 id="converter-title">${t('Конвертер оценок','Rating converter')}</h2></div><button type="button" class="converter-close" data-close aria-label="${t('Закрыть','Close')}">×</button></div><div class="converter-titlebar">${coverUrl?`<img src="${esc(coverUrl)}" alt="" loading="lazy">`:''}<div><h3 data-custom-title>${esc(displayTitle(g))}</h3><p>${[g.year,movie?(g.type==='tv'?t('Сериал','TV series'):t('Фильм','Movie')):t('Игра','Game')].filter(Boolean).map(esc).join(' · ')}</p></div></div><div class="converter-scale"><span>${t('В вашей системе','Your rating system')}</span><strong>${converterSystemLabel(ctx.system)}</strong></div><div class="converter-method${movie?'':' converter-method-three'}" role="group" aria-label="${t('Метод конвертации','Conversion method')}"><button type="button" data-method="linear">${t('Пропорция','Proportional')}</button><button type="button" data-method="percentile">${t('Статистика','Statistical')}</button>${movie?'':`<button type="button" data-method="criteria">${t('По критериям','By criteria')}</button>`}</div><p class="converter-explain"></p><div class="converter-status" role="status"></div><div class="converter-rows"></div><footer class="converter-foot"><span>${t('Исходные оценки не изменяются.','Original ratings are never changed.')}</span><button type="button" data-refresh>${t('Обновить','Refresh')}</button></footer>`;
  const draw=()=>{if(!d.open||epoch!==peerSessionEpoch)return;for(const b of d.querySelectorAll('[data-method]')){const active=b.dataset.method===method;b.classList.toggle('active',active);b.setAttribute('aria-pressed',String(active))}d.querySelector('.converter-explain').textContent=method==='criteria'?t('Переносит 4 критерия и преобразует Endgame и OV. Бонус прохождений не переносится.','Transfers 4 criteria and maps Endgame and OV. Replay bonus is not transferred.'):method==='linear'?t('Перевод между шкалами без изменения относительного значения оценки.','Rescales the original rating without changing its relative value.'):t('Сопоставляет положение оценки в личных библиотеках. При недостатке данных — пропорциональный перевод.','Matches rating percentiles across libraries. Uses proportional conversion if data is insufficient.');d.querySelector('.converter-status').textContent=loading?t('Обновляем общие библиотеки…','Refreshing shared libraries…'):failed?t('Не удалось обновить библиотеки. Показаны доступные данные.','Could not refresh libraries. Showing available data.'):peers.length?'':t('Другие общие библиотеки недоступны.','No other shared libraries available.');d.querySelector('[data-refresh]').disabled=loading;const rows=converterRows(g,movie,ctx,peers,method);d.querySelector('.converter-rows').innerHTML=rows.map(row=>{const rated=row.status==='rated',n=rated?row.value/scale*100:0,color=rated?gameTier(n).color:'#858b96',mode=row.mode==='same'?t('Та же система','Same system'):row.mode==='criteria'?t('По критериям','By criteria'):row.mode==='criteria-fallback'?t('Не все критерии доступны · пропорция','Missing criteria · proportional'):row.mode==='fallback'?t('Мало данных · пропорция','Limited data · proportional'):row.mode==='percentile'?t('Статистическая','Statistical'):t('Пропорциональная','Proportional'),desc=rated?`${t('Исходная','Original')}: ${converterFormat(row.rating.score,row.rating.scale)} / ${row.rating.scale} · ${mode}`:row.status==='related'?t('Сериал есть, но оценка за другой сезон или период','Series found, different season or range'):row.status==='ambiguous'?t('Несколько совпадений — требуется уточнение','Multiple matches — needs clarification'):row.status==='unrated'?t('Есть в библиотеке · без оценки','In library · unrated'):t('Нет совпадения в библиотеке','No matching entry in library');return `<article class="converter-row" style="--converter-color:${color}"><div class="converter-row-head"><div class="converter-person">${window.XHub?.mark(row.name,row.own)||''}<strong data-custom-title>${esc(row.name)}</strong>${row.own?`<span class="converter-you">${ownLabel}</span>`:''}</div><div class="converter-value">${rated?converterFormat(row.value,scale):'—'}${rated?`<small> / ${scale}</small>`:''}</div></div><div class="converter-track"><i style="width:${rated?Math.max(0,Math.min(100,n)):0}%"></i></div><p>${row.scope?esc(row.scope)+' · ':''}${desc}</p>${row.detail?converterDetailMarkup(row.detail):''}</article>`}).join('')};
  const refresh=async()=>{loading=true;failed=false;draw();try{const fresh=await fetchPeers();if(!d.open||epoch!==peerSessionEpoch)return;peers=fresh}catch{failed=true}finally{loading=false;draw()}};d.querySelector('[data-close]').onclick=()=>d.close();d.querySelector('[data-refresh]').onclick=refresh;for(const b of d.querySelectorAll('[data-method]'))b.onclick=()=>{method=b.dataset.method;if(!movie)crossMethod=method;try{localStorage.setItem((movie?'xgame-convert-film-method:':'xgame-convert-method:')+reportUser,method)}catch{}draw()};d.addEventListener('click',e=>{if(e.target===d){const r=d.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)d.close()}});d.onclose=()=>{d.remove();if(parent.open&&epoch===peerSessionEpoch)parent.querySelector('[data-open-converter]')?.focus()};document.body.append(d);d.showModal();draw();refresh()}
-function showPeerScores(d,g,movie){d.querySelector('[data-peer-scores]')?.remove();d.querySelector('[data-open-converter]')?.remove();if(!g)return;const anchor=d.querySelector('.rank-center')||d.querySelector('.modalhead');if(!anchor)return;const button=document.createElement('button');button.type='button';button.className='converter-trigger';button.dataset.openConverter='';button.dataset.localizedLabel='';button.setAttribute('aria-haspopup','dialog');button.innerHTML=`<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="7" r="4"/><path d="M2 21v-2a7 6 0 0 1 14 0v2M16 4a4 4 0 0 1 0 7m2 3q4 1 4 7"/></svg>${storageText('Оценки друзей','Friends’ ratings')}`;button.onclick=()=>openFriendScores(d,g,movie);anchor.append(button)}
+// Share catalog metadata only. Never seed another user's assessment or row id.
+function peerDraft(g,movie){
+ const keys=movie?'name year genre studio themes director cast tmdb_id original_title original_name overview community votes english':'name year genre studio publisher features rawg_id steam_id overview slug';
+ const draft=structuredClone(Object.fromEntries(keys.split(' ').filter(k=>g[k]!=null).map(k=>[k,g[k]])));
+ draft.cover=discoverySafeUrl(g.cover);
+ draft.backdrop=discoverySafeUrl(g.backdrop);
+ if(movie)draft.type=g.type==='tv'?'tv':'movie';
+ if(movie&&g.type==='tv'){
+   const season=converterScope(g);
+   if(season&&season!==converterScope(draft))draft.customTitle=draft.name+' S'+season.replace('-','-S');
+ }
+ return draft;
+}
+function peerActions(d,g,movie){
+ if(!peerActive||!ownView||!reportUser||!g)return;
+ const owner=reportUser,epoch=peerSessionEpoch,t=storageText,source=ownView;
+ const valid=()=>owner===reportUser&&epoch===peerSessionEpoch&&cinema===movie;
+ const current=()=>valid()&&d.open&&peerActive&&source===ownView;
+ const draft=peerDraft(g,movie),card={...draft,kind:movie?'film':'game'};
+ const same=x=>{
+   if(movie&&g.type==='tv'&&converterScope(g)!==converterScope(x))return false;
+   if(!movie&&g.steam_id&&x.steam_id)return String(g.steam_id)===String(x.steam_id);
+   return !!converterIdentity(g,x,movie);
+ };
+ const mine=(movie?source.films:source.games).find(same);
+ const row=document.createElement('div');
+ row.className='peer-tools';row.dataset.localizedLabel='';
+ const button=(key,title)=>{
+   const b=document.createElement('button');b.type='button';b.dataset.peerAction=key;b.textContent=title;row.append(b);return b;
+ };
+ const add=button('add',mine?t('Открыть мою карточку','Open my entry'):t('＋ Добавить к себе','＋ Add to my library'));
+ add.className='primary';
+ d.querySelector('.modalhead').after(row);
+ d.addEventListener('close',()=>row.remove(),{once:true});
+ add.onclick=()=>{
+   if(!current()||busy||!ratingReady)return;
+   const ready=()=>valid()&&writeAllowed()&&!busy&&!document.querySelector('dialog[open]');
+   d.addEventListener('close',()=>{
+     if(!valid()||source!==ownView||busy||d.open)return;
+     window.xgiNav.takeCard();
+     if(!ready())return;
+     edit(mine?.id||null,draft);
+     const choice=document.querySelector('dialog[data-rating-choice][open]');
+     if(choice)choice.addEventListener('close',()=>{
+       if(ready()&&(movie?filmChosen:ratingChoice))edit(null,draft);
+     },{once:true});
+   },{once:true});
+   window.xgiNav?.releaseCard(d);
+   d.close();
+ };
+ if(mine)return;
+ const cloud=accountSave(card),key=discoveryKey(card);
+ const save=button('save',''),status=document.createElement('small');
+ status.setAttribute('role','status');row.append(status);
+ const found=p=>p.saved.find(x=>tasteKey(x)===tasteKey(card)&&(discoveryKey(x)===key||(!movie&&same(x))));
+ const redraw=()=>{
+   const saved=!!found(discoveryPrefs(owner));
+   save.setAttribute('aria-pressed',String(saved));
+   save.textContent=movie?(saved?t('✓ В желаемом','✓ On watchlist'):t('В желаемое','Add to watchlist')):(saved?t('✓ Интересно','✓ Interested'):t('Интересно','Interested'));
+   const s=cloud&&accountList(owner,movie);
+   status.textContent=!cloud?t('Только на этом устройстве','Only on this device'):s.failed&&s.edits.length?t('Сохранено локально. Синхронизация ожидается.','Saved locally. Sync pending.'):'';
+ };
+ save.onclick=()=>{
+   if(!current())return;
+   const prefs=discoveryPrefs(owner),old=found(prefs);
+   if(old)prefs.saved=prefs.saved.filter(x=>x!==old);
+   else{
+     prefs.saved.push(card);
+     prefs.hidden=prefs.hidden.filter(k=>k!==key);
+     prefs.played=prefs.played?.filter(k=>k!==key)||[];
+     if(prefs.rejected)delete prefs.rejected[key];
+   }
+   if(accountSave(old||card))changeBookmark(owner,old||card,old?null:card);
+   const ok=discoveryWrite(owner,prefs);redraw();
+   if(!ok&&!cloud)status.textContent=t('Не удалось сохранить','Could not save');
+ };
+ redraw();
+ if(cloud){
+   const update=()=>{if(current())redraw()};
+   window.addEventListener('xgi-list-changed',update);
+   d.addEventListener('close',()=>window.removeEventListener('xgi-list-changed',update),{once:true});
+   const s=accountList(owner,movie);
+   if(!s.running&&(!s.checked||Date.now()-s.checked>30000))syncList(owner,movie);
+ }
+}
+
+
+function showPeerScores(d,g,movie){d.querySelector('[data-peer-scores]')?.remove();d.querySelector('[data-open-converter]')?.remove();if(!g)return;const anchor=d.querySelector('.rank-center')||d.querySelector('.modalhead');if(!anchor)return;const button=document.createElement('button');button.type='button';button.className='converter-trigger';button.dataset.openConverter='';button.dataset.localizedLabel='';button.setAttribute('aria-haspopup','dialog');button.innerHTML=`<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="7" r="4"/><path d="M2 21v-2a7 6 0 0 1 14 0v2M16 4a4 4 0 0 1 0 7m2 3q4 1 4 7"/></svg>${storageText('Оценки друзей','Friends’ ratings')}`;button.onclick=()=>openFriendScores(d,g,movie);anchor.append(button);if(peerActive)peerActions(d,g,movie)}
 
 
 function mountTopicStats(){if(page!=='Статистика'||document.getElementById('topic-stats')||document.querySelector('.analytics-page'))return;const list=cinema?films:games,groups=cinema?['Темы']:Object.keys(featureGroups);const panel=document.createElement('section');panel.id='topic-stats';panel.className='stat';const en=siteLanguage==='en',names={'Темы':'Themes','Механики':'Mechanics','Сеттинги':'Settings','Режимы':'Modes','Перспектива':'Perspective'};for(const group of groups){const m=new Map();for(const g of list)for(const v of parts(cinema?g.themes:g.features)){if(!cinema&&featureGroup(v)!==group)continue;const a=m.get(v)||[];a.push(g);m.set(v,a)}const h=document.createElement('h3');h.textContent=en?names[group]:group;panel.append(h);const table=document.createElement('table');table.innerHTML='<tr><th>'+ (en?'Category':'Категория')+'</th><th>'+ (en?'Count':'Количество')+'</th><th>'+ (en?'Average':'Средняя оценка')+'</th></tr>';for(const [v,a] of [...m].sort((x,y)=>y[1].length-x[1].length)){const scores=a.map(g=>cinema?filmAggregateScore(g):peerScore(g,maxMode)).filter(x=>x>0);const tr=document.createElement('tr');const td=document.createElement('td');const b=document.createElement('button');b.textContent=cinema?themeDisplay(v):genreLabel(v);b.dataset.localizedLabel='';b.onclick=()=>{groupFilter={key:cinema?'themes':'features',value:v};$('search').value='';$('genre').value='';page='Библиотека';render()};td.append(b);tr.append(td);for(const value of [a.length,scores.length?(scores.reduce((s,x)=>s+x,0)/scores.length).toFixed(1):'—']){const cell=document.createElement('td');cell.textContent=value;tr.append(cell)}table.append(tr)}panel.append(table)}$('content').append(panel);}
@@ -1669,7 +1756,7 @@ const discoveryTVGenres={10759:'Action & Adventure',16:'Animation',35:'Comedy',8
 const discoveryPending=new Map(),discoveryState=new Map();
 function discoveryText(ru,en){return siteLanguage==='en'?en:ru}
 function discoverySafeUrl(v){return typeof v==='string'&&/^https:\/\//i.test(v)?v:''}
-function discoveryKey(g){if(g.steam_id&&!g.rawg_id)return 'steam:'+g.steam_id;return g.kind==='film'?`${g.type==='tv'?'tv':'movie'}:${g.tmdb_id}`:`game:${g.rawg_id}`}
+function discoveryKey(g){if(g.kind==='film'?!g.tmdb_id:!g.rawg_id&&!g.steam_id)return tasteKey(g)+':local:'+converterNorm(g.name)+':'+(g.year||0);if(g.steam_id&&!g.rawg_id)return 'steam:'+g.steam_id;return g.kind==='film'?`${g.type==='tv'?'tv':'movie'}:${g.tmdb_id}`:`game:${g.rawg_id}`}
 function discoveryCandidate(x,type){const movie=type!=='game',name=x.title||x.name;if(!x||!Number.isSafeInteger(+(x.id??x.steam_id))||+(x.id??x.steam_id)<=0||!name||x.adult)return null;const img=p=>typeof p==='string'&&/^\/[\w.-]+$/.test(p)?'https://image.tmdb.org/t/p/w780'+p:'';return {kind:movie?'film':'game',type:movie?type:undefined,name:String(name),original_title:x.original_title,original_name:x.original_name,year:+String(x.release_date||x.first_air_date||x.released||'').slice(0,4)||0,tmdb_id:movie?+x.id:undefined,steam_id:movie?undefined:x.steam_id,rawg_id:movie||!x.id?undefined:+x.id,slug:x.slug,genre:movie?normalizeFilmGenres((x.genre_ids||[]).map(id=>(type==='tv'?discoveryTVGenres:discoveryMovieGenres)[id]).filter(Boolean).join(', ')):rawgGenres(x),features:movie?'':rawgFeatures(x),cover:movie?img(x.poster_path):discoverySafeUrl(x.background_image),backdrop:movie?img(x.backdrop_path):discoverySafeUrl(x.background_image),overview:String(x.overview||''),genreIds:movie?(x.genre_ids||[]).map(String):[],votes:Math.max(0,Number(movie?x.vote_count:x.ratings_count)||0),community:Math.max(0,Math.min(100,Number(movie?x.vote_average*10:x.rating*20)||0)),popularity:Math.max(0,Number(movie?x.vote_count:x.ratings_count||x.added)||0),platforms:(x.parent_platforms||[]).map(x=>+x.platform?.id).filter(Boolean)};}
 function discoveryKnown(g,list,movie){if(!movie&&g.steam_id&&list.some(a=>a.steam_id===g.steam_id))return true;const id=movie?'tmdb_id':'rawg_id';return list.some(a=>{if(movie&&(g.type==='tv')!==(a.type==='tv'))return false;if(g[id]&&a[id])return String(g[id])===String(a[id]);if(converterIdentity(g,a,movie))return true; // series with season-only library entries
  if(movie&&g.type==='tv'){const strip=v=>converterNorm(String(v||'').replace(/\s*(?:s(?:eason)?\s*\d+|\d+\s*сезон|сезон\s*\d+)\s*$/i,''));return [a.name,a.customTitle,a.english?.name].some(n=>strip(n)&&[g.name,g.original_name].some(m=>strip(m)===strip(n)));}return false;});}
@@ -1717,11 +1804,12 @@ async function syncList(owner,movie){
   s.edits=s.edits.filter(e=>!edits.includes(e));
   const merged=new Map(data.map(x=>[savedId(x,movie),x]));
   for(const {id,card} of s.edits)if(card)merged.set(id,card);else merged.delete(id);
-  s.items=[...merged.values()];s.migrated=true;
+  s.items=[...merged.values()];s.migrated=true;s.checked=Date.now();
   cacheList(s);
  }catch{s.failed=true}
  finally{
   s.running=false;
+  window.dispatchEvent(new Event("xgi-list-changed"));
   if(s.again&&owner===reportUser){s.again=false;syncList(owner,movie)}
   else s.refresh?.();
  }
@@ -3141,7 +3229,15 @@ window.xgiNav = (() => {
       if(view.item&&(cinema?films:games).some(g=>String(g.id)===String(view.item)))edit(view.item);
     }finally{replay=false}
   });
-  return {reset,visit,card};
+  function releaseCard(d){
+    if(editor?.dialog!==d)return;
+    editor=null;
+  }
+  function takeCard(){
+    replay=true;
+    try{selectPeer(-1);if(index>=0&&!peerActive)stack[index]=snap()}finally{replay=false}
+  }
+  return {reset,visit,card,releaseCard,takeCard};
 })();
 
 function chooseFilm(){
@@ -3263,4 +3359,4 @@ function openFriendScores(parent,g,movie){
  document.body.append(d);draw(peerLibraries);d.showModal();refresh();
 }
 
-window.xgiAppBuild='3.4.2';
+window.xgiAppBuild='3.4.3';
