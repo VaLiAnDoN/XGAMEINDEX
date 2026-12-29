@@ -122,7 +122,7 @@ wick;wick;Континенталь|Continental
     ["wing", 20, true, "Атака титанов|Attack on Titan", "wing"],
     ["hex", 32, true, "Аркейн|Arcane", "hex"],
     ["sea", 19, true, "Одиссея|The Odyssey", "sea"],
-    ["lemans", 33, true, "Ford v Ferrari|Ford v Ferrari", "lemans"],
+    ["lemans", 56, true, "Ford v Ferrari|Ford v Ferrari", "lemans"],
     ["pole", 17, true, "F1|F1", "pole"],
     ["noir", 22, true, "Тёмный рыцарь|The Dark Knight", "noir"],
     ["dune", 8, true, "Дюна|Dune", "dune"],
@@ -173,6 +173,26 @@ wick;wick;Континенталь|Continental
     ["film28", 8, true, "Она|Her", null, 152601, "movie"]];
   const ratedMotifs=new WeakMap();
   const normalizeTitle=v=>String(v||'').normalize('NFKD').replace(/\p{M}/gu,'').toLowerCase().replace(/ё/g,'е').replace(/[^\p{L}\p{N}]+/gu,' ').trim();
+  const stars=new Map([[500, "Том Круз", "Tom Cruise"], [8691, "Зои Салдана", "Zoe Saldaña"], [16828, "Крис Эванс", "Chris Evans"], [73457, "Крис Прэтт", "Chris Pratt"], [103, "Марк Руффало", "Mark Ruffalo"], [1892, "Мэтт Деймон", "Matt Damon"], [3223, "Роберт Дауни мл.", "Robert Downey Jr."], [12835, "Вин Дизель", "Vin Diesel"], [1245, "Скарлетт Йоханссон", "Scarlett Johansson"], [11108, "Саймон Пегг", "Simon Pegg"], [17604, "Джереми Реннер", "Jeremy Renner"], [2231, "Сэмюэл Л. Джексон", "Samuel L. Jackson"], [8169, "Тайриз Гибсон", "Tyrese Gibson"], [3895, "Майкл Кейн", "Michael Caine"], [933238, "Ребекка Фергюсон", "Rebecca Ferguson"], [505710, "Зендея", "Zendaya"], [1136406, "Том Холланд", "Tom Holland"], [17647, "Мишель Родригес", "Michelle Rodriguez"], [8784, "Дэниел Крейг", "Daniel Craig"], [30614, "Райан Гослинг", "Ryan Gosling"], [1373737, "Флоренс Пью", "Florence Pugh"], [83854, "Дэвид Дастмалчян", "David Dastmalchian"], [192, "Морган Фримен", "Morgan Freeman"], [543530, "Дейв Батиста", "Dave Bautista"], [74568, "Крис Хемсворт", "Chris Hemsworth"], [10182, "Винг Реймз", "Ving Rhames"], [6968, "Хью Джекман", "Hugh Jackman"], [131, "Джейк Джилленхол", "Jake Gyllenhaal"], [3894, "Кристиан Бейл", "Christian Bale"], [25072, "Оскар Айзек", "Oscar Isaac"], [543261, "Карен Гиллан", "Karen Gillan"], [287, "Брэд Питт", "Brad Pitt"], [2, "Марк Хэмилл", "Mark Hamill"], [15277, "Джон Фавро", "Jon Favreau"], [53650, "Энтони Маки", "Anthony Mackie"], [938, "Джимон Хонсу", "Djimon Hounsou"], [8171, "Лудакрис", "Ludacris"], [22123, "Джордана Брюстер", "Jordana Brewster"], [11288, "Роберт Паттинсон", "Robert Pattinson"], [1640, "Стеллан Скарсгард", "Stellan Skarsgård"], [16851, "Джош Бролин", "Josh Brolin"], [71580, "Бенедикт Камбербэтч", "Benedict Cumberbatch"], [60898, "Себастиан Стэн", "Sebastian Stan"], [1896, "Дон Чидл", "Don Cheadle"], [22226, "Пол Радд", "Paul Rudd"], [72129, "Дженнифер Лоуренс", "Jennifer Lawrence"], [18918, "Дуэйн 'Скала' Джонсон", "Dwayne Johnson"], [8167, "Пол Уокер", "Paul Walker"], [61697, "Сон Кан", "Sung Kang"], [6162, "Пол Беттани", "Paul Bettany"], [1190668, "Тимоти Шаламе", "Timothée Chalamet"], [3810, "Хавьер Бардем", "Javier Bardem"], [976, "Джейсон Стейтем", "Jason Statham"], [90633, "Галь Гадот", "Gal Gadot"], [19498, "Джон Бернтал", "Jon Bernthal"], [12052, "Гвинет Пэлтроу", "Gwyneth Paltrow"], [17605, "Идрис Эльба", "Idris Elba"], [17838, "Рами Малек", "Rami Malek"], [91606, "Том Хиддлстон", "Tom Hiddleston"], [550843, "Элизабет Олсен", "Elizabeth Olsen"], [62064, "Крис Пайн", "Chris Pine"], [60073, "Бри Ларсон", "Brie Larson"], [2975, "Лоренс Фишбёрн", "Laurence Fishburne"], [57755, "Вуди Харрельсон", "Woody Harrelson"], [51329, "Брэдли Купер", "Bradley Cooper"], [10859, "Райан Рейнольдс", "Ryan Reynolds"], [6885, "Шарлиз Терон", "Charlize Theron"], [224513, "Ана де Армас", "Ana de Armas"], [117642, "Джейсон Момоа", "Jason Momoa"], [27319, "Кристоф Вальц", "Christoph Waltz"], [6384, "Киану Ривз", "Keanu Reeves"], [6193, "Леонардо ДиКаприо", "Leonardo DiCaprio"], [1813, "Энн Хэтэуэй", "Anne Hathaway"], [5293, "Уиллем Дефо", "Willem Dafoe"], [3, "Харрисон Форд", "Harrison Ford"], [4587, "Хэлли Берри", "Halle Berry"], [524, "Натали Портман", "Natalie Portman"], [10297, "Мэттью Макконахи", "Matthew McConaughey"], [54693, "Эмма Стоун", "Emma Stone"], [2037, "Киллиан Мёрфи", "Cillian Murphy"], [1893, "Кейси Аффлек", "Casey Affleck"], [37625, "Эндрю Гарфилд", "Andrew Garfield"], [112, "Кейт Бланшетт", "Cate Blanchett"], [1253360, "Педро Паскаль", "Pedro Pascal"], [2963, "Николас Кейдж", "Nicolas Cage"], [1019, "Мадс Миккельсен", "Mads Mikkelsen"], [114, "Орландо Блум", "Orlando Bloom"], [172069, "Чедвик Боузман", "Chadwick Boseman"], [6856, "Курт Рассел", "Kurt Russell"], [5469, "Рэйф Файнс", "Ralph Fiennes"]].map(([id,ru,en])=>["star_"+id,{id,ru,en}]));
+  const actorNames=new Map(),roleCache=new WeakMap();
+  const starRows=Array.from(stars,([key,person])=>{
+    for(const alias of [person.ru,person.en])actorNames.set(normalizeTitle(alias),key);
+    return [key,person.ru+"|"+person.en,person,"actor"];
+  });
+  function roleCount(u,key){
+    if(!roleCache.has(u)){
+      const counts=new Map();
+      for(const {g} of u.stats.movies){
+        const cast=Array.isArray(g.cast)&&g.cast.length?g.cast:g.english?.cast;
+        if(!Array.isArray(cast))continue;
+        const ids=new Set(cast.map(x=>x?.id?"star_"+x.id:actorNames.get(normalizeTitle(x?.name||x))));
+        for(const id of ids)if(stars.has(id))counts.set(id,(counts.get(id)||0)+1);
+      }
+      roleCache.set(u,counts);
+    }
+    return roleCache.get(u).get(key)||0;
+  }
+  const widePhotos=new Set(["alan", "atom", "bat", "blood", "boost", "cloud", "code", "control", "crew", "days", "death", "detroit", "dice", "doom", "farcry", "fh4", "hogwarts", "horizon", "it", "lost", "mafia", "north", "ori", "rally", "relic", "rewind", "ring", "shield", "split", "sunbow", "sword", "test", "tube", "uncharted", "vice", "walk", "watch", "zone"]);
   const photoMap=new Map(photos.map(([key,y,film,title,theme,external,type])=>{
     const motif=motifs.get('sig_'+theme);
     const row={key,y,film,title,motif,external,type,aliases:title.split('|').map(normalizeTitle)};
@@ -318,6 +338,7 @@ const XTrophies = (() => {
     check: "M5 16l7 7L27 8",
   };
   function icon(s) {
+    if(stars.has(s))return `<img class="xg-portrait" src="actors/${stars.get(s).id}.webp" alt="" loading="lazy">`;
     let inner = "";
     if(s==="sig_lemans")inner=`<g stroke-width="1.25">
       <path d="M3 22V16L6 14L9 8Q16 6 23 8L26 14L29 16V22L26 24H6Z" fill="#83d5f9" stroke="#c8edff"/>
@@ -638,6 +659,7 @@ const XTrophies = (() => {
   ];
   const unlocked = (u, row) => {
     if (!row) return false;
+    if(row[3]==="actor")return roleCount(u,row[0])>=6;
     const gate = row[2];
     if (!gate) return true;
     if (typeof gate === "number") return u.rank[2] >= gate;
@@ -655,11 +677,12 @@ const XTrophies = (() => {
   const allowed = (list, k, u, otherwise) =>
     unlocked(
       u,
-      list.find((row) => row[0] === k),
+      list.find((row) => row[0] === k)||starRows.find(row=>row[0]===k),
     )
       ? k
       : otherwise;
   function cosmeticHint(row) {
+    if(row[3]==="actor")return t("Фильмы","Films")+" · "+roleCount(mine(),row[0])+"/6";
     const gate = row[2];
     if (!gate) return "";
     if (typeof gate === "number") return t("Уровень ", "Level ") + gate;
@@ -738,10 +761,14 @@ const XTrophies = (() => {
   },true);
   const patternCache = new Map();
   function art(k,thumb=false) {
+    if(stars.has(k)){
+      const attrs=`src="actors/${stars.get(k).id}.webp" alt="" decoding="async" ${thumb?'loading="lazy"':''}`;
+      return `<span class="xg-art xg-shot xg-star" aria-hidden="true" data-fallback="terrain"><img class="xg-halo" ${attrs}><img class="xg-face" ${attrs}></span>`;
+    }
     const pic=photoMap.get(k);
     if(pic){
       const fallback=pic.motif?pic.motif.id:"terrain";
-      return `<span class="xg-art xg-shot ${pic.film||["web","wolf","call","night","cord","paint","west"].includes(pic.key)?"xg-cinema":""}" aria-hidden="true" data-fallback="${fallback}" style="--accent:${pic.motif?.color||'#89acde'}"><img alt="" ${thumb?'loading="lazy"':''} decoding="async" src="panoramas/${pic.key}.webp" style="object-position:55% ${pic.y}%"></span>`;
+      return `<span class="xg-art xg-shot" aria-hidden="true" data-fallback="${fallback}" style="--photo-limit:${widePhotos.has(pic.key)?310:230}cqh;--accent:${pic.motif?.color||'#89acde'}"><img alt="" ${thumb?'loading="lazy"':''} decoding="async" src="panoramas/${pic.key}.webp" style="object-position:${pic.key==='dice'?10:55}% ${pic.y}%"></span>`;
     }
     const row = banners.find((r) => r[0] === k);
     if (!row || k === "off") return "";
@@ -1569,6 +1596,7 @@ const XTrophies = (() => {
     const u = mine(),
       p = style(u),
       lvl = u.rank[2];
+    const actors=[...starRows].sort((a,b)=>roleCount(u,b[0])-roleCount(u,a[0])||L(a[1]).localeCompare(L(b[1]),siteLanguage));
     const group = (label, rows, kind) => {
       rows=[...rows].sort((a,b)=>Number(unlocked(u,b))-Number(unlocked(u,a)));
       const isBanner = kind === "banner";
@@ -1612,11 +1640,11 @@ const XTrophies = (() => {
         .join("")}<optgroup label="${t("За достижения","Achievements")}">${frames.filter(f=>frameOK(u,f.value)).map(f=>option(f.value,L(f.label),p.frame)).join("")}</optgroup></select></label>
     </div>
     <div class="xg-switch"><button type="button" data-mode="banner" aria-pressed="true">${t("Баннеры", "Banners")}</button><button type="button" data-mode="emblem" aria-pressed="false">${t("Эмблемы", "Emblems")}</button><button type="button" data-mode="frame" aria-pressed="false">${t("Рамки","Frames")}</button><button type="button" class="xg-off" data-look="banner" value="off" aria-pressed="${p.banner === "off"}">${L(banners[0][1])}</button></div>
-    <div class="xg-find"><input type="search" aria-label="${t("Поиск оформления","Find designs")}" placeholder="${t("Поиск оформления…","Find designs…")}" autocomplete="off"><label><input type="checkbox" checked>${t("Открытые","Unlocked")}</label></div>
+    <div class="xg-find"><button type="button" data-actors aria-pressed="false">${t("Актёры","Actors")}</button><input type="search" aria-label="${t("Поиск оформления","Find designs")}" placeholder="${t("Поиск оформления…","Find designs…")}" autocomplete="off"><label><input type="checkbox" checked>${t("Открытые","Unlocked")}</label></div>
     <div class="xg-picker">
     <p class="xg-empty" hidden>${t("Нет совпадений. Сними галочку «Открытые», чтобы увидеть условия.","No matches. Uncheck Unlocked to see requirements.")}</p>
-     <div data-options="banner">${group(t("Кадры · Игры","Stills · Games"),banners.slice(75).filter(r=>!r[2].film),"banner")}${group(t("Кадры · Кино и сериалы","Stills · Movies & TV"),banners.slice(75).filter(r=>r[2].film),"banner")}${group(t("XGI · Игры","XGI · Games"), banners.slice(19,49), "banner")}${group(t("XGI · Кино и сериалы","XGI · Movies & TV"), banners.slice(49,67), "banner")}${group(t("Пейзажи","Landscapes"), banners.slice(67,75), "banner")}${group("XGAMEINDEX", banners.slice(1, 7), "banner")}${group(t("Игры и достижения", "Games & achievements"), banners.slice(7, 13), "banner")}${group(t("Уровни", "Levels"), banners.slice(13,19), "banner")}</div>
-     <div data-options="emblem" hidden>${group(t("Базовые", "Starter emblems"), emblems.slice(0, 7), "emblem")}${group(t("За достижения", "From achievements"), emblems.slice(7, 17).concat(emblems.slice(71)), "emblem")}${group(t("За уровни", "From levels"), emblems.slice(17,23), "emblem")}${group(t("XGI · За оценки","XGI · Rated titles"),emblems.slice(23,71).sort((a,b)=>Number(unlocked(u,b))-Number(unlocked(u,a))),"emblem")}</div>
+     <div data-options="banner">${group(t("Кадры · Игры","Stills · Games"),banners.slice(75).filter(r=>!r[2].film),"banner")}${group(t("Кадры · Кино и сериалы","Stills · Movies & TV"),banners.slice(75).filter(r=>r[2].film),"banner")}${group(t("Актёры · 6 разных фильмов","Actors · 6 different films"),actors,"banner")}${group(t("XGI · Игры","XGI · Games"), banners.slice(19,49), "banner")}${group(t("XGI · Кино и сериалы","XGI · Movies & TV"), banners.slice(49,67), "banner")}${group(t("Пейзажи","Landscapes"), banners.slice(67,75), "banner")}${group("XGAMEINDEX", banners.slice(1, 7), "banner")}${group(t("Игры и достижения", "Games & achievements"), banners.slice(7, 13), "banner")}${group(t("Уровни", "Levels"), banners.slice(13,19), "banner")}</div>
+     <div data-options="emblem" hidden>${group(t("Базовые", "Starter emblems"), emblems.slice(0, 7), "emblem")}${group(t("Актёры · 6 разных фильмов","Actors · 6 different films"),actors,"emblem")}${group(t("За достижения", "From achievements"), emblems.slice(7, 17).concat(emblems.slice(71)), "emblem")}${group(t("За уровни", "From levels"), emblems.slice(17,23), "emblem")}${group(t("XGI · За оценки","XGI · Rated titles"),emblems.slice(23,71).sort((a,b)=>Number(unlocked(u,b))-Number(unlocked(u,a))),"emblem")}</div>
      <div data-options="frame" hidden><div class="xg-group"><h3>${t("За достижения","From achievements")} <span>${frames.filter(f=>frameOK(u,f.value)).length} / ${frames.length}</span></h3><div class="xg-frame-grid">${[...frames].sort((a,b)=>Number(frameOK(u,b.value))-Number(frameOK(u,a.value))).map(f=>{
        const ready=frameOK(u,f.value);
        return `<button type="button" data-frame-choice="${f.value}" aria-pressed="${p.frame===f.value}" ${ready?'':'disabled'}>${T.frame(lvl,f.value,u.name,f.m.id)}<b>${H(L(f.label))}</b><small>${H(name(P.byId.get(f.gate)))}</small></button>`;
@@ -1625,14 +1653,22 @@ const XTrophies = (() => {
       "xg-custom",
     );
     const query=d.querySelector('.xg-find input[type=search]'),only=d.querySelector('.xg-find input[type=checkbox]'),pair=d.querySelector('[data-match]');
+    const actorFilter=d.querySelector('[data-actors]');
+    actorFilter.onclick=()=>{
+      actorFilter.setAttribute("aria-pressed",actorFilter.getAttribute("aria-pressed")==="false");
+      query.value="";
+      filterLooks();
+    };
     function filterLooks(){
       const q=normalizeTitle(query.value);
       const panel=d.querySelector('[data-options]:not([hidden])');
+      actorFilter.hidden=panel.dataset.options==="frame";
+      const castOnly=!actorFilter.hidden&&actorFilter.getAttribute("aria-pressed")==="true";
       let found=false;
       for(const group of panel.querySelectorAll('.xg-group')){
         let show=false;
         for(const b of group.querySelectorAll('[data-look],[data-frame-choice]')){
-          b.hidden=(only.checked&&b.disabled)||!!q&&!(b.dataset.filter||normalizeTitle(b.textContent)).includes(q);
+          b.hidden=(castOnly&&!b.value.startsWith("star_"))||(only.checked&&b.disabled)||!!q&&!(b.dataset.filter||normalizeTitle(b.textContent)).includes(q);
           if(!b.hidden)show=true;
         }
         group.hidden=!show;found||=show;
@@ -1643,9 +1679,9 @@ const XTrophies = (() => {
     filterLooks();
     const update = () => {
       const key=photoMap.get(p.banner)?.motif?.id||p.banner;
-      const match=motifs.has(key)&&d.querySelector('[data-look=emblem][value="'+key+'"]');
+      const match=(motifs.has(key)||stars.has(key))&&d.querySelector('[data-look=emblem][value="'+key+'"]');
       pair.hidden=!match||match.disabled||p.emblem===key;
-      pair.textContent=t("Применить парную эмблему","Use matching emblem");
+      pair.textContent=stars.has(key)?t("Поставить портрет на аватарку","Use portrait as avatar"):t("Применить парную эмблему","Use matching emblem");
       pair.onclick=()=>{if(match)match.click()};
       p.title = +$("xt-title").value;
       p.frame = +$("xt-frame").value;
