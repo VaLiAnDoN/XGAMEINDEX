@@ -1385,8 +1385,95 @@ function converterTitles(g,movie){
  if(movie&&g.type!=='tv'&&normalized.some(n=>['f1','f1themovie','f1фильм','формула1','формула1фильм'].includes(n)))normalized.push('f1themovie');
  return new Set(normalized);
 }
+// Compare releases across libraries without changing their catalog or library IDs.
+const gameIdentityCache=new WeakMap();
+const gameReleaseSuffix=/\s+(?:(?:digital |цифровое )?(?:deluxe|ultimate|premium|special(?= edition)|gold(?= edition)|standard|complete|collectors?|collector s|game of the year|goty|extended|limited|launch|deluxe digital|digital deluxe)(?: edition| version)?|(?:полное|расширенное|стандартное|золотое|подарочное|коллекционное) издание|издание игра года|pc(?: version)?|windows(?: edition)?|steam|epic games(?: store)?|egs|steam version|ps[345]|playstation [345]|xbox (?:one|series x s))$/iu;
+const gameTitleAliases=new Map([
+ ['детройтстатьчеловеком','detroitbecomehuman'],['detroitстатьчеловеком','detroitbecomehuman'],
+ ['детройтbecomehuman','detroitbecomehuman'],
+ ['детройтстатилюдиною','detroitbecomehuman'],['detroitстатилюдиною','detroitbecomehuman'],
+ ['gtav','grandtheftautov'],['gta5','grandtheftautov'],['grandtheftauto5','grandtheftautov'],
+ ['kingdomcomedeliverance2','kingdomcomedeliveranceii'],['thelastofuspart2','thelastofuspartii']
+]);
+function gameIdentity(g){
+ const fields=[g.name,g.sourceTitle,g.english?.name,g.original_title,g.original_name,g.originalTitle,g.customTitle,g.rawg_id,g.steam_id,g.year,g.studio];
+ const prev=gameIdentityCache.get(g);
+ if(prev&&fields.every((v,i)=>v===prev.fields[i]))return prev;
+ const id=v=>/^[1-9]\d*$/.test(String(v??'').trim())?String(v).trim():'';
+ const raw=id(g.rawg_id),steam=id(g.steam_id),year=+g.year||0;
+ const studios=new Set(String(g.studio||'').split(/[,;|]/).map(converterNorm).filter(x=>x.length>=3&&!['unknown','неуказано','нетданных'].includes(x)));
+ const exact=new Set(),titles=new Set(),keys=[];
+ if(raw)keys.push('r:'+raw);
+ if(steam)keys.push('s:'+steam);
+ let variant='',edition=false;
+ for(const v of fields.slice(0,7)){
+  if(!v||typeof v!=='string')continue;
+  const text=v.replace(/[™®©]/g,'').normalize('NFKC').toLowerCase().replace(/ё/g,'е').replace(/\s*\((?:19|20)\d\d\)\s*$/,'').replace(/[^\p{L}\p{N}]+/gu,' ').trim();
+  if(!text)continue;
+  const marker=text.match(/(?:^| )(demo|демо|prologue|пролог|dlc|beta|soundtrack|саундтрек|remaster(?:ed)?|ремастер|remake|ремейк|expansion|дополнение|trial|playtest)(?= |$)/u)?.[1]||'';
+  if(exact.size&&marker!==variant)continue;
+  variant=marker;
+  const key=text.replaceAll(' ','');exact.add(key);
+  let base=text;
+  for(let i=0;i<3;i++)base=base.replace(gameReleaseSuffix,'');
+  if(base!==text)edition=true;
+  let title=base.replaceAll(' ','');
+  if(['detroit','детройт'].includes(title)&&(raw==='29177'||studios.has('quanticdream')||(year>=2018&&year<=2020)))title='detroitbecomehuman';
+  if(title)titles.add(gameTitleAliases.get(title)||title);
+ }
+ for(const title of titles)keys.push('t:'+title);
+ const record={fields,raw,steam,year,studios,exact,titles,keys,variant,edition};
+ gameIdentityCache.set(g,record);return record;
+}
+function gameMatchRank(a,b){
+ const sameSteam=a.steam&&a.steam===b.steam,sameRaw=a.raw&&a.raw===b.raw;
+ if(a.variant!==b.variant)return 0;
+ if(sameSteam)return sameRaw?10:9;
+ if(sameRaw)return 8;
+ let title='';
+ for(const key of a.titles)if(b.titles.has(key)&&key.length>title.length)title=key;
+ if(!title)return 0;
+ const conflict=(a.raw&&b.raw)||(a.steam&&b.steam);
+ const both=a.year&&b.year,delta=both?Math.abs(a.year-b.year):0;
+ const studio=[...a.studios].some(k=>b.studios.has(k));
+ const detroit=title==='detroitbecomehuman'&&[a,b].every(x=>!x.year||(x.year>=2018&&x.year<=2020));
+ if(!detroit){
+  if(delta>3||delta&&!(studio||a.edition||b.edition))return 0;
+  if(conflict&&!studio&&((!both&&!a.edition&&!b.edition&&title.length<12)||title.length<6))return 0;
+  if(conflict&&a.studios.size&&b.studios.size&&!studio)return 0;
+ }
+ const exact=[...a.exact].some(t=>b.exact.has(t));
+ return (exact?4:1)+(both&&!delta?1:0)+(studio?0.5:0);
+}
+// Only compare candidates that share at least one catalog ID or canonical title.
+function gameLookup(rows,get=x=>x){
+ const index=new Map();
+ for(const row of rows){
+  const g=get(row);if(g.kind==='film')continue;
+  for(const key of gameIdentity(g).keys){
+   if(!index.has(key))index.set(key,[]);
+   index.get(key).push(row);
+  }
+ }
+ function candidates(g){
+  const hits=new Set();
+  for(const k of gameIdentity(g).keys)for(const row of index.get(k)||[])hits.add(row);
+  return hits;
+ }
+ function find(g){
+  let best=0,match=null;
+  for(const row of candidates(g)){
+   const rank=gameMatchRank(gameIdentity(g),gameIdentity(get(row)));
+   if(rank>best){best=rank;match=row}
+   else if(rank===best)match=null;
+  }
+  return match;
+ }
+ return {candidates,find,has:g=>[...candidates(g)].some(row=>gameMatchRank(gameIdentity(g),gameIdentity(get(row)))>0)};
+}
 function converterIdentity(a,b,movie){
  if((a.kind==='film')!==movie||(b.kind==='film')!==movie)return 0;
+ if(!movie)return gameMatchRank(gameIdentity(a),gameIdentity(b));
  if(movie&&(a.type==='tv')!==(b.type==='tv'))return 0;
  const key=movie?'tmdb_id':'rawg_id',idA=String(a[key]||'').trim(),idB=String(b[key]||'').trim();
  if(idA&&idB&&idA!==idB)return 0;
@@ -1475,10 +1562,9 @@ function peerActions(d,g,movie){
  const draft=peerDraft(g,movie),card={...draft,kind:movie?'film':'game'};
  const same=x=>{
    if(movie&&g.type==='tv'&&converterScope(g)!==converterScope(x))return false;
-   if(!movie&&g.steam_id&&x.steam_id)return String(g.steam_id)===String(x.steam_id);
    return !!converterIdentity(g,x,movie);
  };
- const mine=(movie?source.films:source.games).find(same);
+ const mine=movie?source.films.find(same):converterMatch(g,source.games,false).entry;
  const row=document.createElement('div');
  row.className='peer-tools';row.dataset.localizedLabel='';
  const button=(key,title)=>{
@@ -1811,7 +1897,7 @@ function discoveryText(ru,en){return siteLanguage==='en'?en:ru}
 function discoverySafeUrl(v){return typeof v==='string'&&/^https:\/\//i.test(v)?v:''}
 function discoveryKey(g){if(g.kind==='film'?!g.tmdb_id:!g.rawg_id&&!g.steam_id)return tasteKey(g)+':local:'+converterNorm(g.name)+':'+(g.year||0);if(g.steam_id&&!g.rawg_id)return 'steam:'+g.steam_id;return g.kind==='film'?`${g.type==='tv'?'tv':'movie'}:${g.tmdb_id}`:`game:${g.rawg_id}`}
 function discoveryCandidate(x,type){const movie=type!=='game',name=x.title||x.name;if(!x||!Number.isSafeInteger(+(x.id??x.steam_id))||+(x.id??x.steam_id)<=0||!name||x.adult)return null;const img=p=>typeof p==='string'&&/^\/[\w.-]+$/.test(p)?'https://image.tmdb.org/t/p/w780'+p:'';return {kind:movie?'film':'game',type:movie?type:undefined,name:String(name),original_title:x.original_title,original_name:x.original_name,year:+String(x.release_date||x.first_air_date||x.released||'').slice(0,4)||0,tmdb_id:movie?+x.id:undefined,steam_id:movie?undefined:x.steam_id,rawg_id:movie||!x.id?undefined:+x.id,slug:x.slug,genre:movie?normalizeFilmGenres((x.genre_ids||[]).map(id=>(type==='tv'?discoveryTVGenres:discoveryMovieGenres)[id]).filter(Boolean).join(', ')):rawgGenres(x),features:movie?'':rawgFeatures(x),cover:movie?img(x.poster_path):discoverySafeUrl(x.background_image),backdrop:movie?img(x.backdrop_path):discoverySafeUrl(x.background_image),overview:String(x.overview||''),genreIds:movie?(x.genre_ids||[]).map(String):[],votes:Math.max(0,Number(movie?x.vote_count:x.ratings_count)||0),community:Math.max(0,Math.min(100,Number(movie?x.vote_average*10:x.rating*20)||0)),popularity:Math.max(0,Number(movie?x.vote_count:x.ratings_count||x.added)||0),platforms:(x.parent_platforms||[]).map(x=>+x.platform?.id).filter(Boolean)};}
-function discoveryKnown(g,list,movie){if(!movie&&g.steam_id&&list.some(a=>a.steam_id===g.steam_id))return true;const id=movie?'tmdb_id':'rawg_id';return list.some(a=>{if(movie&&(g.type==='tv')!==(a.type==='tv'))return false;if(g[id]&&a[id])return String(g[id])===String(a[id]);if(converterIdentity(g,a,movie))return true; // series with season-only library entries
+function discoveryKnown(g,list,movie){if(!movie)return list.some(x=>converterIdentity(g,x,false)>0);const id=movie?'tmdb_id':'rawg_id';return list.some(a=>{if(movie&&(g.type==='tv')!==(a.type==='tv'))return false;if(g[id]&&a[id])return String(g[id])===String(a[id]);if(converterIdentity(g,a,movie))return true; // series with season-only library entries
  if(movie&&g.type==='tv'){const strip=v=>converterNorm(String(v||'').replace(/\s*(?:s(?:eason)?\s*\d+|\d+\s*сезон|сезон\s*\d+)\s*$/i,''));return [a.name,a.customTitle,a.english?.name].some(n=>strip(n)&&[g.name,g.original_name].some(m=>strip(m)===strip(n)));}return false;});}
 // Per-account movie and game saves. Local storage holds a cache and unconfirmed operations.
 const accountLists=new Map();
@@ -1942,14 +2028,14 @@ function playAdjustment(model,signals){
 }
 function playPeers(model){
  const result=new Map(),ids=g=>[g.rawg_id&&'g'+g.rawg_id,g.steam_id&&'s'+g.steam_id, ...(!g.rawg_id&&!g.steam_id&&g.year?[converterNorm(g.name)+'@'+g.year]:[])].filter(Boolean);
- const mine=new Map(model.rows.flatMap(r=>ids(r.g).map(id=>[id,r])));
+ const mine=gameLookup(model.rows,r=>r.g);
  for(const peer of peerLibraries){
   if(peer.name===reportUser)continue;
   const max=peerMax(peer),x=[],y=[],others=[],seen=new Set();
   for(const g of peer.library){
    if(g.kind==='film')continue;
    const score=insightScore(g,false,max);if(!score)continue;
-   const r=ids(g).map(id=>mine.get(id)).find(Boolean);
+   const r=mine.find(g);
    if(r){if(!seen.has(r)){seen.add(r);x.push(r.y);y.push(score)}}
    else others.push({g,score})
   }
@@ -2020,6 +2106,7 @@ async function playSteam(rows,fresh,refresh){
 }
 
 function discoveryRank(model,items,movie,list,prefs,filters){
+ const knownGames=movie?null:gameLookup(list);
  const eraScores=new Map(),feedback=movie?null:playFeedback(prefs),peerFor=movie?null:playPeers(model);
  if(!movie&&!filters.platform&&items.length){
   const extra=[];
@@ -2032,7 +2119,7 @@ function discoveryRank(model,items,movie,list,prefs,filters){
  }
  const hidden=new Set([...(prefs.played||[]),...(prefs.hidden||[]),...(prefs.saved||[]).map(discoveryKey)]),seen=new Set(),rows=[];
  for(const g of items){
-  const key=discoveryKey(g);if(seen.has(key)||hidden.has(key)||discoveryKnown(g,list,movie))continue;
+  const key=discoveryKey(g);if(seen.has(key)||hidden.has(key)||(movie?discoveryKnown(g,list,true):knownGames.has(g)))continue;
   if(!movie&&g.steam_id){const sid='steam:'+g.steam_id;if(seen.has(sid)||hidden.has(sid))continue;seen.add(sid)}
   seen.add(key);
   if(filters.year&&(!g.year||g.year<filters.year))continue;
@@ -2231,7 +2318,8 @@ d.querySelector('[data-reason]').innerHTML=reasonMarkup(r)};
   shelf('За пределами привычного','Explore something new','Менее знакомые жанры и игры с небольшим числом совпадений','Less familiar genres and titles with fewer matches',pool.filter(r=>!r.p||r.p.score>=60).sort((a,b)=>(a.p?.confidence==='high')-(b.p?.confidence==='high')||b.rank-a.rank),10);
  }else{const predicted=pool.filter(r=>r.p||r.favorite);const high=predicted.filter(r=>r.p?.score>=85&&r.p.confidence!=='low');section(feed,t('Потенциальные шедевры','Potential masterpieces'),t('Прогноз от 85/100 или 8.5/10','Predicted 85/100 or 8.5/10 and above'),discoveryDiverse(high,12,used));section(feed,t('Специально для тебя','Picked for you'),t('По твоим оценкам, жанрам и годам выхода','Based on ratings, genres and release years'),discoveryDiverse(predicted,12,used));const explore=[...pool].sort((a,b)=>b.favorite-a.favorite||Math.floor(b.era/6)-Math.floor(a.era/6)||(a.p?.neighbors[0]?.w||0)-(b.p?.neighbors[0]?.w||0)||b.rank-a.rank);section(feed,t('Открой что-то новое','Explore something new'),t('Менее знакомые жанры и популярные находки','Less familiar genres and popular finds'),discoveryDiverse(explore,12,used))}}else if(st.loaded&&!st.error){feed.innerHTML=`<div class="discover-empty">${t('Подходящих новых произведений не найдено. Попробуй другую подборку или фильтры.','No new matching titles. Try another selection or different filters.')}</div>`}
  const saved=$r('[data-saved]');saved.replaceChildren();const pending=list.filter(g=>(movie?(g.type==='tv'?'tv':'movie'):'game')===st.type&&awaitingScore(g,movie)).map(g=>({g,p:insightPredict(model,g,movie),key:'library:'+g.id,fromLibrary:true}));
- const bookmarks=prefs.saved.filter(g=>tasteKey(g)===st.type&&!discoveryKnown(g,list,movie)).map(g=>({g,p:insightPredict(model,g,movie),key:discoveryKey(g)}));
+ const knownGames=movie?null:gameLookup(list);
+ const bookmarks=prefs.saved.filter(g=>tasteKey(g)===st.type&&!(movie?discoveryKnown(g,list,true):knownGames.has(g))).map(g=>({g,p:insightPredict(model,g,movie),key:discoveryKey(g)}));
  const combined=pending.concat(bookmarks),jump=$r('[data-jump-saved]');
  jump.hidden=!combined.length;jump.textContent=t('Сохранённые','Saved')+' · '+combined.length;jump.onclick=()=>saved.scrollIntoView({block:'start'});
  section(saved,t('Сохранённые','Saved for later'),t('Здесь также собраны записи без оценки. После оценки они появятся в библиотеке.','Includes unrated entries. Rate one to show it in your library.'),combined);const hiddenCount=prefs.hidden.filter(k=>movie!==/^(game|steam):/.test(k)).length+(movie?0:prefs.played?.length||0);if(hiddenCount){const b=document.createElement('button');b.className='discover-restore';b.textContent=t('Вернуть скрытые','Restore hidden')+' ('+hiddenCount+')';b.onclick=()=>savePref(null,'restore');saved.append(b)}}
@@ -2273,11 +2361,12 @@ function comparisonCorrelation(a,b){if(a.length<3||a.length!==b.length)return nu
 function comparisonGroups(sets,movie){
  const nodes=sets.flatMap((u,i)=>u.library.map((g,j)=>({g,i,j,key:i+':'+j,group:null,links:new Map()})));
  const byUser=sets.map((_,i)=>nodes.filter(n=>n.i===i));
- // Mutual unique best matches. Conflicting IDs, TV seasons and ambiguous duplicates never merge.
+ // Compare games through the same identity rules used in friend cards.
+ const lookups=movie?null:byUser.map(rows=>gameLookup(rows,x=>x.g));
  for(let i=0;i<sets.length;i++)for(let j=i+1;j<sets.length;j++){
   const left=byUser[i],right=byUser[j],a=new Map(),b=new Map();
   const put=(map,k,n,rank)=>{const x=map.get(k);if(!x||rank>x.rank)map.set(k,{rank,items:[n]});else if(rank===x.rank)x.items.push(n)};
-  for(const x of left)for(const y of right){const rank=converterIdentity(x.g,y.g,movie);if(rank){put(a,x,y,rank);put(b,y,x,rank)}}
+  for(const x of left)for(const y of movie?right:lookups[j].candidates(x.g)){const rank=converterIdentity(x.g,y.g,movie);if(rank){put(a,x,y,rank);put(b,y,x,rank)}}
   for(const [x,m] of a)if(m.items.length===1){const y=m.items[0],r=b.get(y);if(r?.items.length===1&&r.items[0]===x){x.links.set(y,m.rank);y.links.set(x,m.rank)}}
  }
  const groups=new Set(),edges=[];for(const n of nodes){n.group=new Set([n]);groups.add(n.group);for(const [m,rank] of n.links)if(n.i<m.i)edges.push({n,m,rank})}
@@ -2324,7 +2413,7 @@ function renderCross(){
  function titleCard(r){const index=model.rows.indexOf(r);return `<button class="tc-title" data-row="${index}">${img(r.g)}<div><strong>${esc(displayTitle(r.g))}</strong><small>${t('Разница','Gap')} · ${gapText(r.gap)}</small><div class="tc-title-scores">${r.scores.map((s,i)=>`<span style="--person:${color(i)}" title="${userLabel(sets[i])}"><i></i>${scoreCell(s)}</span>`).join('')}</div></div><span class="tc-chevron">›</span></button>`}
  function renderTable(){if(!model)return;let rows=(st.scope==='all'?model.all:st.scope==='any'?model.shared:model.rows.filter(r=>r.entries.filter(Boolean).length>=2)).filter(r=>!st.query||r.entries.some(g=>g&&[g.name,g.english?.name,g.customTitle,g.sourceTitle].some(v=>String(v||'').toLowerCase().includes(st.query.toLowerCase()))));const sort=st.sort;rows.sort((a,b)=>sort==='name'?displayTitle(a.g).localeCompare(displayTitle(b.g)):sort==='best'?(b.min??-1)-(a.min??-1):sort==='close'?(a.gap??Infinity)-(b.gap??Infinity):(b.gap??-1)-(a.gap??-1));$r('[data-table-count]').textContent=rows.length+' '+t('совпадений · оценка / ','matches · rating / ')+scale();$r('[data-table]').innerHTML=rows.length?`<table class="tc-table" data-sort-ready="1"><thead><tr><th>${t('Название','Title')}</th>${sets.map((u,i)=>`<th style="--person:${color(i)}"><i></i>${window.XHub?.mark(u.name,u.own)||''}${userLabel(u)}</th>`).join('')}<th>Δ</th></tr></thead><tbody>${rows.slice(0,st.limit).map(r=>`<tr><td><button class="tc-table-title" data-row="${model.rows.indexOf(r)}">${img(r.g)}<span>${esc(displayTitle(r.g))}<small>${esc(r.g.year||'')}</small></span></button></td>${r.scores.map(s=>`<td>${scoreCell(s)}</td>`).join('')}<td>${gapText(r.gap)}</td></tr>`).join('')}</tbody></table>`:`<div class="tc-empty">${t('Нет совпадений для выбранных условий.','No matches for these filters.')}</div>`;$r('[data-more]').hidden=rows.length<=st.limit;}
  function draw(){const summary=$r('[data-summary]'),analysis=$r('[data-analysis]');$r('[data-table-panel]').hidden=sets.length<2;if(sets.length<2){model=null;summary.innerHTML=`<div class="tc-empty tc-panel">${t('Нужны минимум две доступные библиотеки.','At least two accessible libraries are needed.')}</div>`;analysis.replaceChildren();return}if(!groupCache)groupCache=comparisonGroups(sets,movie);model=comparisonModel(sets,movie,st.method,ctx,groupCache);const n=sets.length,all=model.all.length,pairCount=model.pairs.reduce((a,p)=>a+p.n,0),avg=pairCount?model.pairs.reduce((a,p)=>a+(p.gap??0)*p.n,0)/pairCount:null,favorites=model.all.filter(r=>r.min>=75).sort((a,b)=>b.min-a.min||b.mean-a.mean),close=[...model.all].sort((a,b)=>a.gap-b.gap).slice(0,3),gap=[...model.all].sort((a,b)=>b.gap-a.gap).slice(0,3),union=model.rows.length,common=model.rows.filter(r=>r.entries.every(Boolean)).length;
- summary.innerHTML=`<div class="tc-people">${sets.map((u,i)=>`<article class="tc-person" style="--person:${color(i)}">${avatar(u,i)}<div><strong>${userLabel(u)}</strong><small>${u.own?t('Моя библиотека','My library'):t('Общая библиотека','Shared library')}</small></div><div class="tc-person-total"><b>${u.library.length}</b><small>${model.rated[i]} ${t('оценено','rated')}</small></div></article>`).join('')}</div><div class="tc-metrics">${[[t('Оценено всеми','Rated by everyone'),all,t('Общих оценённых','Shared rated')],[t('Средняя разница','Average gap'),gapText(avg),t('По парам оценок · /','Across rated pairs · /')+scale()],[t('Общие фавориты','Shared favorites'),favorites.length,t('У всех ≥ ','Everyone ≥ ')+score(75)],[t('Совпадение библиотек','Library overlap'),union?Math.round(common/union*100)+'%':'—',common+' / '+union+' '+t('уникальных названий','unique titles')]].map(([l,v,s])=>`<article><small>${l}</small><b>${v}</b><span>${s}</span></article>`).join('')}</div><section class="tc-panel"><div class="tc-panel-head"><div><h3>${t('Пересечение библиотек','Library overlap')}</h3><p>${t('Совпадения по ID, названию, году и сезону. Неоднозначные записи не объединяются.','Matched by ID, title, year and season. Ambiguous entries stay separate.')}</p></div><b>${model.overlap} ${t('общих','shared')}</b></div><div class="tc-overlap-track">${[{n:common,c:'#e4eaf4',l:t('У всех','In all')},...(n>2?[{n:model.overlap-common,c:'#657891',l:t('У части','Some users')}]:[]),...model.unique.map((v,i)=>({n:v,c:color(i),l:sets[i].name}))].filter(x=>x.n).map(x=>`<span style="flex:${x.n};background:${x.c}" title="${esc(x.l)}: ${x.n}"></span>`).join('')}</div><div class="tc-legend"><span><i style="background:#e4eaf4"></i>${t('У всех','In all')} <b>${common}</b></span>${n>2?`<span><i style="background:#657891"></i>${t('У части','Some users')} <b>${model.overlap-common}</b></span>`:''}${sets.map((u,i)=>`<span><i style="background:${color(i)}"></i>${userLabel(u)} · ${t('только','only')} <b>${model.unique[i]}</b></span>`).join('')}</div></section>`;
+ summary.innerHTML=`<div class="tc-people">${sets.map((u,i)=>`<article class="tc-person" style="--person:${color(i)}">${avatar(u,i)}<div><strong>${userLabel(u)}</strong><small>${u.own?t('Моя библиотека','My library'):t('Общая библиотека','Shared library')}</small></div><div class="tc-person-total"><b>${u.library.length}</b><small>${model.rated[i]} ${t('оценено','rated')}</small></div></article>`).join('')}</div><div class="tc-metrics">${[[t('Оценено всеми','Rated by everyone'),all,t('Общих оценённых','Shared rated')],[t('Средняя разница','Average gap'),gapText(avg),t('По парам оценок · /','Across rated pairs · /')+scale()],[t('Общие фавориты','Shared favorites'),favorites.length,t('У всех ≥ ','Everyone ≥ ')+score(75)],[t('Совпадение библиотек','Library overlap'),union?Math.round(common/union*100)+'%':'—',common+' / '+union+' '+t('уникальных названий','unique titles')]].map(([l,v,s])=>`<article><small>${l}</small><b>${v}</b><span>${s}</span></article>`).join('')}</div><section class="tc-panel"><div class="tc-panel-head"><div><h3>${t('Пересечение библиотек','Library overlap')}</h3><p>${movie?t('Совпадения по ID, названию, году и сезону. Неоднозначные записи не объединяются.','Matched by ID, title, year and season. Ambiguous entries stay separate.'):t('Учитываем Steam, RAWG, название, студию и год выпуска. Неоднозначные версии остаются отдельно.','Matches use Steam and RAWG IDs, titles, studios and release years. Ambiguous editions stay separate.')}</p></div><b>${model.overlap} ${t('общих','shared')}</b></div><div class="tc-overlap-track">${[{n:common,c:'#e4eaf4',l:t('У всех','In all')},...(n>2?[{n:model.overlap-common,c:'#657891',l:t('У части','Some users')}]:[]),...model.unique.map((v,i)=>({n:v,c:color(i),l:sets[i].name}))].filter(x=>x.n).map(x=>`<span style="flex:${x.n};background:${x.c}" title="${esc(x.l)}: ${x.n}"></span>`).join('')}</div><div class="tc-legend"><span><i style="background:#e4eaf4"></i>${t('У всех','In all')} <b>${common}</b></span>${n>2?`<span><i style="background:#657891"></i>${t('У части','Some users')} <b>${model.overlap-common}</b></span>`:''}${sets.map((u,i)=>`<span><i style="background:${color(i)}"></i>${userLabel(u)} · ${t('только','only')} <b>${model.unique[i]}</b></span>`).join('')}</div></section>`;
  const pairMarkup=model.pairs.map(p=>`<div class="tc-pair"><div><span style="color:${color(p.i)}">${userLabel(sets[p.i])}</span> <span class="tc-muted">×</span> <span style="color:${color(p.j)}">${userLabel(sets[p.j])}</span></div><b>${p.n}</b><b>${gapText(p.gap)}</b><b>${p.rho==null?'—':p.rho.toLocaleString(siteLanguage==='en'?'en-US':'ru-RU',{maximumFractionDigits:2})}</b></div>`).join('');const criteriaNames=movie?[t('Сюжет','Story'),t('Аудио','Audio'),t('Визуал','Visual')]:[t('Геймплей','Gameplay'),t('Аудио','Audio'),t('Визуал','Visual'),t('Сюжет','Story'),t('Эндгейм','Endgame'),t('Впечатление','OV')];
  const bars=(stats,max=100)=>stats.map((s,i)=>`<div class="tc-bar-line"><span class="tc-bar-person" title="${userLabel(sets[i])}">${userLabel(sets[i])}</span><div class="tc-bar-track"><i style="width:${s.avg==null?0:Math.max(0,Math.min(100,s.avg/max*100))}%;background:${color(i)}"></i></div><b>${s.avg==null?'—':max===100?gapText(s.avg):num(s.avg)}</b><small>${s.n}</small></div>`).join('');
  const shelves=[[t('На одной волне','On the same wavelength'),close],[t('Самые спорные','Biggest disagreements'),gap],[t('Общие фавориты','Shared favorites'),favorites.slice(0,3)]];
@@ -3406,7 +3495,8 @@ function openFriendScores(parent,g,movie){
    const x=match.entry&&(movie?match.entry:nativeGame(match.entry));
    const r=x&&converterRating(x,movie,x.kind==='maxgame'),rated=r?.score>0;
    const label=x?t('Без оценки','Unrated'):match.status==='related'?t('Другой сезон или период','Different season or range'):match.status==='ambiguous'?t('Несколько совпадений','Multiple matches'):t('Нет в библиотеке','Not in library');
-   const who=`<span class="fs-user" style="flex-wrap:wrap">${window.XHub?.mark(u.name,u.own,true)||''}<strong>${esc(u.name)}</strong>${movie&&x?.type==='tv'?'<small>'+esc(scopeLabel(x))+'</small>':''}${u.own?'<small>'+t('Вы','You')+'</small>':''}</span>`;
+   const otherRelease=!movie&&x&&((g.rawg_id&&x.rawg_id&&String(g.rawg_id)!==String(x.rawg_id))||(g.steam_id&&x.steam_id&&String(g.steam_id)!==String(x.steam_id))||(g.year&&x.year&&+g.year!==+x.year));
+   const who=`<span class="fs-user" style="flex-wrap:wrap">${window.XHub?.mark(u.name,u.own,true)||''}<strong>${esc(u.name)}</strong>${otherRelease?'<small>'+t('Другой релиз','Other release')+'</small>':''}${movie&&x?.type==='tv'?'<small>'+esc(scopeLabel(x))+'</small>':''}${u.own?'<small>'+t('Вы','You')+'</small>':''}</span>`;
    const line=who+(rated?`<b style="color:${indexPaint(r.score,r.scale)}">${converterFormat(r.score,r.scale)}<small> / ${r.scale}</small></b>`:`<small>${label}</small>`);
    const key=JSON.stringify([u.name,x?.id]);
    return {rank:rated?0:x?1:2,html:x?`<details data-key="${esc(key)}" ${opened.has(key)?'open':''}><summary>${line}</summary>${friendBreakdown(x,movie,r)}</details>`:`<div class="fs-missing">${line}</div>`};
@@ -3431,4 +3521,4 @@ function openFriendScores(parent,g,movie){
  document.body.append(d);draw(peerLibraries);d.showModal();refresh();
 }
 
-window.xgiAppBuild='3.4.6';
+window.xgiAppBuild='3.4.7';

@@ -1376,6 +1376,8 @@ lions;20;Lionsgate;Врата Голливуда|Gates of Hollywood;🦁;lions ?
         matches.get(id).push(x);
       }
     }
+    // Keep separate editions in the owner's stats. Match releases only across users.
+    const releases = gameLookup(all, x => x.g);
     return {
       id: u.id,
       name: u.name,
@@ -1383,7 +1385,7 @@ lions;20;Lionsgate;Врата Голливуда|Gates of Hollywood;🦁;lions ?
       games: all.filter((x) => !x.film),
       movies: all.filter((x) => x.film && !x.tv),
       shows,
-      idx,
+      idx: {find: x => x.film ? idx.find(x) : releases.find(x.g)},
       matches,
       pairs: [],
       trios: [],
