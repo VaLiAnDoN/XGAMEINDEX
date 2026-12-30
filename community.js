@@ -2000,7 +2000,7 @@ const XTrophies = (() => {
     const left = pendingMovies().filter((g) => !ai.rows.has(g.id)).length;
     const ready = [...ai.rows.values()];
     const d = dialog(
-      `<div class="xt-label">XGAMEINDEX / AI</div><h2>${t("Киностудии с ИИ", "AI movie studios")}</h2>
+      `<div class="xt-label">XGAMEINDEX / ${t("ИИ","AI")}</div><h2>${t("Киностудии с ИИ", "AI movie studios")}</h2>
  <p>${t("Отправляются только название и год фильмов без студии. До 5 фильмов за запрос. Используется лимит классификации. Перед применением проверьте названия компаний.", "Only the title and year of movies without a studio are sent. Up to 5 titles per request, using the classification quota. Check the companies before applying.")}</p>
  <div class="xt-row"><b>${t("Осталось", "Remaining")} · ${left}</b><div class="xt-row">${ai.running ? btn("stopAI", t("Остановить", "Stop")) : left ? btn("ask5", t("Первые 5", "Next 5")) + btn("askAll", t("Загрузить все", "Fetch all"), "xt-primary") : ""}</div></div>
  <p class="xt-small" role="status">${H(ai.status)}</p>

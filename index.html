@@ -1,4 +1,4 @@
-<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>XGAMEINDEX</title><link rel="icon" type="image/svg+xml" href="favicon.svg"><link rel="stylesheet" href="style.css?v=3.4.5"><link rel="stylesheet" href="community.css?v=3.4.2"><body><section id="login" class="login"><form id="loginform"><small>PERSONAL GAME UNIVERSE</small><h1>XGAME<span>INDEX</span></h1><p>Вход в личную библиотеку</p><label>Персональный код доступа<input id="password" type="password" required autocomplete="current-password" placeholder="12 цифр" inputmode="numeric" maxlength="12"></label><button class="primary">Войти</button><small>Нет кода? Обратитесь к администратору.</small><p id="loginerror" role="alert"></p></form></section><div id="workspace" hidden><div id="mobile-bar"><button id="mobile-toggle" type="button" aria-label="Menu" aria-expanded="false" aria-controls="sidebar">☰</button><strong>XGAMEINDEX</strong></div><aside id="sidebar"><h2>XGAME<span>INDEX</span></h2><small id="universe-label">YOUR GAME UNIVERSE</small><div class="section-switch"><button onclick="setSection(false)">Игры</button><button onclick="setSection(true)">Кино</button></div><div id="peer-tabs" class="peer-tabs"></div><nav id="nav"></nav><div class="bottom"><button id="logout">Выйти из аккаунта</button><input id="import" type="file" accept=".json" hidden></div></aside><main><header><div class="page-title"><div class="page-eyebrow" aria-hidden="true">XGAMEINDEX</div><h1 id="heading">Библиотека</h1></div><button id="addmedia" class="primary" onclick="edit()">＋ Добавить игру</button></header><p id="notice" role="status"></p><section id="stats"></section><section id="tools"><input autocomplete="off" id="search" type="search" aria-label="Search" placeholder="Поиск игры, студии…"><select id="genre"></select><select id="sort"><option value="adjusted">По рейтингу</option><option value="name">По названию</option><option value="year">По году</option><option value="runs">По прохождениям</option><option value="addedAt:desc">Недавно добавлено</option></select><select id="tier-filter" aria-label="Rating tier" hidden></select><button id="tier-view" type="button" hidden>Tier List</button><button id="view" onclick="toggleView()">▦ Карточки</button></section><section id="covertools" hidden><button id="fillcovers" onclick="fillCovers()">Загрузить недостающие обложки</button><button id="stopcovers" hidden onclick="coverStop=true">Остановить</button><span id="coverstatus" role="status"></span></section><section id="content"></section></main><dialog id="modal"><form id="editor" autocomplete="off"><div class="modalhead"><h2 id="editTitle">Игра</h2><button type="button" onclick="modal.close()">✕</button></div><div id="fields"></div><div class="actions"><button type="button" id="remove">Удалить</button><button class="primary" type="submit">Сохранить</button></div></form></dialog></div><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script src="app.js?v=3.4.4"></script><script>
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="xgi-version" content="3.4.6"><meta name="viewport" content="width=device-width,initial-scale=1"><title>XGAMEINDEX</title><link rel="icon" type="image/svg+xml" href="favicon.svg"><link rel="stylesheet" href="style.css?v=3.4.5"><link rel="stylesheet" href="community.css?v=3.4.2"><body><section id="login" class="login"><form id="loginform"><small>ЛИЧНАЯ ИГРОВАЯ ВСЕЛЕННАЯ</small><h1>XGAME<span>INDEX</span></h1><p>Вход в личную библиотеку</p><label>Персональный код доступа<input id="password" type="password" required autocomplete="current-password" placeholder="12 цифр" inputmode="numeric" maxlength="12"></label><button class="primary">Войти</button><small>Нет кода? Обратитесь к администратору.</small><button id="login-lang" type="button" data-localized-label>English</button><p id="loginerror" role="alert"></p></form></section><div id="workspace" hidden><div id="mobile-bar"><button id="mobile-toggle" type="button" aria-label="Меню" aria-expanded="false" aria-controls="sidebar">☰</button><strong>XGAMEINDEX</strong></div><aside id="sidebar"><h2>XGAME<span>INDEX</span></h2><small id="universe-label">ТВОЯ ИГРОВАЯ ВСЕЛЕННАЯ</small><div class="section-switch"><button onclick="setSection(false)">Игры</button><button onclick="setSection(true)">Кино</button></div><div id="peer-tabs" class="peer-tabs"></div><nav id="nav"></nav><div class="bottom"><button id="logout">Выйти из аккаунта</button><input id="import" type="file" accept=".json" hidden></div></aside><main><header><div class="page-title"><div class="page-eyebrow" aria-hidden="true">XGAMEINDEX</div><h1 id="heading">Библиотека</h1></div><button id="addmedia" class="primary" onclick="edit()">＋ Добавить игру</button></header><p id="notice" role="status"></p><section id="stats"></section><section id="tools"><input autocomplete="off" id="search" type="search" aria-label="Поиск" placeholder="Поиск игры, студии…"><select id="genre"></select><select id="sort"><option value="adjusted">По рейтингу</option><option value="name">По названию</option><option value="year">По году</option><option value="runs">По прохождениям</option><option value="addedAt:desc">Недавно добавлено</option></select><select id="tier-filter" aria-label="Уровень оценки" hidden></select><button id="tier-view" type="button" hidden>Tier List</button><button id="view" onclick="toggleView()">▦ Карточки</button></section><section id="covertools" hidden><button id="fillcovers" onclick="fillCovers()">Загрузить недостающие обложки</button><button id="stopcovers" hidden onclick="coverStop=true">Остановить</button><span id="coverstatus" role="status"></span></section><section id="content"></section></main><dialog id="modal"><form id="editor" autocomplete="off"><div class="modalhead"><h2 id="editTitle">Игра</h2><button type="button" onclick="modal.close()">✕</button></div><div id="fields"></div><div class="actions"><button type="button" id="remove">Удалить</button><button class="primary" type="submit">Сохранить</button></div></form></dialog></div><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script src="app.js?v=3.4.6"></script><script>
 (()=>{
  const tag=document.querySelector('script[src^="app.js?"]');if(!tag)return;
  const expected=new URL(tag.src).searchParams.get('v');
@@ -13,4 +13,104 @@
  close.textContent='×';close.style='margin-left:8px';close.setAttribute('aria-label',en?'Close':'Закрыть');
  close.onclick=()=>note.remove();note.append(close);document.body.append(note);
 })();
-</script><script src="progression.js?v=3.4.2"></script><script src="community.js?v=3.4.2"></script></body></html>
+</script><script src="progression.js?v=3.4.2"></script><script src="community.js?v=3.4.6"></script><style>
+#xgi-update{width:min(390px,calc(100vw - 32px));max-height:90dvh;box-sizing:border-box;padding:24px;border:1px solid #384352;border-radius:18px;background:#171e28;color:#f0f4fa;box-shadow:0 20px 70px #0008;text-align:left}
+#xgi-update::backdrop{background:#070b12bd;backdrop-filter:blur(4px)}
+#xgi-update small{display:flex;align-items:center;gap:8px;font-size:12px;font-weight:700;color:#a6e57e;letter-spacing:.05em}
+#xgi-update h2{margin:18px 0 8px;font-size:22px;line-height:1.2}
+#xgi-update p{margin:0 0 22px;line-height:1.5;color:#b7c2d1;font-size:14px}
+#xgi-update footer{display:flex;gap:9px}
+#xgi-update footer button{flex:1;min-height:42px;padding:8px 10px;font-size:14px}
+#xgi-update .primary{background:#a6e57e;color:#122016;font-weight:700}
+#xgi-update #xgi-assistant{display:none}
+</style>
+<template id="xgi-update-template">
+<dialog id="xgi-update" data-localized-label aria-labelledby="xgi-update-title" aria-describedby="xgi-update-info">
+<small><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 7a9 9 0 1 0 1 9M20 2v6h-6"/></svg><span></span></small>
+<h2 id="xgi-update-title"></h2><p id="xgi-update-info"></p>
+<footer><button type="button" data-later></button><button type="button" class="primary"></button></footer>
+</dialog>
+</template>
+<script>
+(()=>{
+ if(!/^https?:$/.test(location.protocol))return;
+ const popup=document.getElementById('xgi-update-template').content.firstElementChild.cloneNode(true);
+ const btn=popup.querySelector('.primary'),later=popup.querySelector('[data-later]');
+ let skipped='',shown='',waiting=0;
+ const current=document.querySelector('meta[name="xgi-version"]').content;
+ const url=new URL(location.href);
+ if(url.searchParams.has('_xgi_refresh')){
+   url.searchParams.delete('_xgi_refresh');
+   try{history.replaceState(history.state,'',url.href)}catch{}
+ }
+ let next='',checking=false,last=0;
+ const newer=value=>{
+   if(!/^\d+\.\d+\.\d+$/.test(value))return false;
+   const a=value.split('.').map(Number),b=current.split('.').map(Number);
+   for(let i=0;i<3;i++)if(a[i]!==b[i])return a[i]>b[i];
+   return false
+ };
+ function blocked(){
+   return document.querySelector('dialog[open]:not(#xgi-update),.xa-is-open,.mobile-open')||
+     (!popup.open&&document.activeElement?.matches('input,textarea,select,[contenteditable=true]'))||
+     (!document.getElementById('login').hidden&&document.getElementById('password').value)||
+     (typeof reportUser!=='undefined'&&reportUser&&!ratingReady)||
+     (typeof busy!=='undefined'&&busy)||
+     (typeof aiQueueLocks!=='undefined'&&aiQueueLocks.size)||
+     (typeof xgiAssistant!=='undefined'&&xgiAssistant.job)||
+     (typeof accountLists!=='undefined'&&[...accountLists.values()].some(x=>x.running&&x.edits.length))
+ }
+ function draw(){
+   clearTimeout(waiting);
+   if(!next||next===skipped){if(popup.open)popup.close();return}
+   if(document.hidden)return;
+   if(blocked()){
+     if(popup.open)popup.close();
+     waiting=setTimeout(draw,1500);return
+   }
+   const en=document.documentElement.lang==='en';
+   shown=next;
+   popup.querySelector('small span').textContent='XGAMEINDEX  ·  '+shown;
+   popup.querySelector('h2').textContent=en?'Update available':'Доступно обновление';
+   popup.querySelector('p').textContent=en?'Reload the page to use the latest version of the site.':'Обнови страницу, чтобы пользоваться новой версией сайта.';
+   later.textContent=en?'Later':'Позже';
+   btn.textContent=en?'Update':'Обновить';
+   if(!popup.open){document.body.append(popup);popup.showModal()}
+ }
+ function defer(){skipped=shown;popup.close()}
+ later.onclick=defer;
+ popup.oncancel=e=>{e.preventDefault();defer()};
+ popup.onclose=()=>{if(!popup.open)popup.remove()};
+ async function check(){
+   if(document.hidden||checking||Date.now()-last<30000||navigator.onLine===false)return;
+   checking=true;last=Date.now();
+   const request=new URL('index.html',location.href);
+   request.searchParams.set('_xgi_check',String(last));
+   const abort=new AbortController(),timer=setTimeout(()=>abort.abort(),10000);
+   try{
+     const response=await fetch(request,{cache:'no-store',credentials:'omit',signal:abort.signal,redirect:'error'});
+     if(!response.ok)return;
+     const html=await response.text();
+     const version=html.match(/<meta name="xgi-version" content="([0-9.]+)"/)?.[1];
+     if(!version||!html.includes('</html>'))return;
+     next=newer(version)?version:'';
+     draw()
+   }catch{}finally{clearTimeout(timer);checking=false}
+ }
+ btn.onclick=()=>{
+   if(!next||next!==shown||blocked()){draw();return}
+   const target=new URL(location.href);
+   target.searchParams.set('_xgi_refresh',next+'-'+Date.now());
+   location.replace(target.href)
+ };
+ new MutationObserver(draw).observe(document.documentElement,{attributes:true,attributeFilter:['lang']});
+ window.addEventListener('pageshow',check);
+ window.addEventListener('focus',check);
+ window.addEventListener('online',check);
+ document.addEventListener('visibilitychange',check);
+ setInterval(check,300000);
+ document.addEventListener('visibilitychange',()=>{if(next&&!document.hidden)draw()});
+ check()
+})();
+</script>
+</body></html>
